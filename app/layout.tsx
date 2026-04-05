@@ -8,8 +8,8 @@ const _oswald = Oswald({ subsets: ['latin'], variable: '--font-oswald' })
 const _inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Green Friday Jeraniushow Spotonlinestates',
-  description: 'Jermaine Raines - Professional Baseball Player | Mega Super Baseball Free Boosters Team | $4.3M/Year Outfield Catcher',
+  title: 'Championbandwagon - Share Your Moments',
+  description: 'The simplest social media reel platform. Share photos and videos with the world. No signup, no restrictions, just pure content sharing.',
   generator: 'v0.app',
 }
 
