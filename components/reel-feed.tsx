@@ -10,15 +10,38 @@ interface Post {
   uploaded_at: string;
 }
 
+// Default sample content - 18 images from the Championbandwagon
+const SAMPLE_POSTS: Post[] = [
+  { id: '1', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_231607-jHzJb8C8SppjkHwgvjNOdfni6CstTy.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '2', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_232314-OVYOMjLsB4uSoScsvsXInANALTg3gR.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '3', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_232214-tsK3DammC586pJ1Fyfou39SyCTDh8p.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '4', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_114038-NFROhmIspyRrb2nikgQmmOER6LWAfz.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '5', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_220328-fvR5jw3Rr0Wk4z9XFJBECtTe2IBE7r.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '6', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_220411-rPtF7p79cVqYFdsyyn7Xb12cAynHHG.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '7', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_181034-U2V7HFPZOmcPI1g2htC1V8Nzg0w6NH.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '8', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_181303-I40I8ANbC3dJtP3aV5it9bAVYfIwuV.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '9', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260402_154237-0dQBhRAxueY8DUJ6C3ohYchq89NSFt.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '10', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_113814-QzUxEBYsDe1IEcEhIqrLbw6YwUyPOs.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '11', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_092914-jDZTBWveGXwvNxGDI7gzOjqqYbQfsM.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '12', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_231524-BQ5R0p1uvMismPkM7TITryfdfQIh1G.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '13', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_092855-PxBD6Yy1Bi4vCWrXxES21Cwz9yWACv.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '14', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_113941-G36q0vqKMonXGhrewJFX3g48BKc1LE.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '15', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_231954-9oKj9l6NAvzYBuXexvob2tb7q3Abw4.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '16', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260402_154319-fgU2hRnk9A6HgS2wssfyIbt1k1FWqg.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '17', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_181428-CLLZAdPpiHKR4Wj7ZO2Zpo7RT3RLOq.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '18', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_231721-8Ioi2GoqK8fMg41c6zyqO52XdJeAAB.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+];
+
 export function ReelFeed() {
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<Post[]>(SAMPLE_POSTS);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const feedRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
 
   useEffect(() => {
+    // Try to fetch from API, but fallback to sample posts on error
     fetchPosts(0);
   }, []);
 
@@ -28,15 +51,18 @@ export function ReelFeed() {
       const response = await fetch(`/api/posts?offset=${offset}&limit=20`);
       const data = await response.json();
       
-      if (offset === 0) {
-        setPosts(data.posts);
-      } else {
-        setPosts((prev) => [...prev, ...data.posts]);
+      // Check if we got valid data
+      if (data.posts && Array.isArray(data.posts) && data.posts.length > 0) {
+        if (offset === 0) {
+          setPosts([...SAMPLE_POSTS, ...data.posts]);
+        } else {
+          setPosts((prev) => [...prev, ...data.posts]);
+        }
+        setHasMore(data.hasMore);
       }
-      
-      setHasMore(data.hasMore);
     } catch (error) {
-      console.error('Failed to fetch posts:', error);
+      console.error('Failed to fetch posts, using sample content:', error);
+      // Keep using sample posts on error
     } finally {
       setLoading(false);
     }
@@ -121,10 +147,11 @@ export function ReelFeed() {
         {currentPost.content_type === 'image' ? (
           <Image
             src={currentPost.storage_url}
-            alt="Reel"
+            alt="Reel content"
             fill
             className="object-cover"
             priority
+            unoptimized
           />
         ) : (
           <video
@@ -133,25 +160,34 @@ export function ReelFeed() {
             autoPlay
             loop
             muted
+            playsInline
           />
         )}
       </div>
 
-      {/* Navigation indicators */}
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex gap-2">
-        {posts.map((_, index) => (
+      {/* Progress indicator */}
+      <div className="absolute top-2 left-0 right-0 flex gap-1 px-2">
+        {posts.slice(0, Math.min(posts.length, 20)).map((_, index) => (
           <div
             key={index}
-            className={`h-1 rounded-full transition-all ${
-              index === currentIndex ? 'w-8 bg-white' : 'w-1 bg-gray-500'
+            className={`h-1 flex-1 rounded-full transition-all ${
+              index === currentIndex ? 'bg-white' : index < currentIndex ? 'bg-white/60' : 'bg-white/30'
             }`}
           />
         ))}
       </div>
 
+      {/* Counter */}
+      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-black/50 px-4 py-2 rounded-full">
+        <span className="text-white text-sm font-medium">{currentIndex + 1} / {posts.length}</span>
+      </div>
+
       {/* Swipe hint */}
       {currentIndex === 0 && (
-        <div className="absolute bottom-20 right-4 text-white text-sm opacity-70 animate-bounce">
+        <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 text-white text-sm opacity-70 animate-bounce">
+          <svg className="w-6 h-6 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+          </svg>
           <p>Swipe up to view more</p>
         </div>
       )}

@@ -1,12 +1,30 @@
-import { neon } from '@neondatabase/serverless';
+// Only import neon if DATABASE_URL is available
+let sql: ReturnType<typeof import('@neondatabase/serverless').neon> | null = null;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error('DATABASE_URL environment variable is not set');
+async function initDb() {
+  if (!process.env.DATABASE_URL) {
+    console.warn('DATABASE_URL not set - database features disabled');
+    return null;
+  }
+  
+  try {
+    const { neon } = await import('@neondatabase/serverless');
+    return neon(process.env.DATABASE_URL);
+  } catch (error) {
+    console.error('Failed to initialize database:', error);
+    return null;
+  }
 }
 
-const sql = neon(process.env.DATABASE_URL);
-
 export async function executeQuery(query: string, params?: unknown[]) {
+  if (!sql) {
+    sql = await initDb();
+  }
+  
+  if (!sql) {
+    throw new Error('Database not available');
+  }
+  
   try {
     const result = await sql(query, params);
     return result;
