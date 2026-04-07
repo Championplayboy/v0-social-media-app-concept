@@ -1,21 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-// Dynamic imports to handle missing modules gracefully
-async function getBlobModule() {
-  try {
-    return await import('@vercel/blob');
-  } catch {
-    return null;
-  }
-}
-
-async function getDbModule() {
-  try {
-    return await import('@/lib/db');
-  } catch {
-    return null;
-  }
-}
+import { put } from '@vercel/blob';
 
 export async function POST(request: NextRequest) {
   try {
@@ -38,9 +22,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const blobModule = await getBlobModule();
-    
-    if (!blobModule || !process.env.BLOB_READ_WRITE_TOKEN) {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
       return NextResponse.json(
         { error: 'Storage not configured. Please add Blob storage integration.' },
         { status: 503 }
@@ -49,39 +31,18 @@ export async function POST(request: NextRequest) {
 
     // Upload to Blob storage
     const buffer = await file.arrayBuffer();
-    const blob = await blobModule.put(`${Date.now()}-${file.name}`, buffer, {
+    const blob = await put(`${Date.now()}-${file.name}`, buffer, {
       access: 'public',
       contentType: file.type,
     });
 
-    // Try to save metadata to database (optional)
     const contentType = file.type.startsWith('image/') ? 'image' : 'video';
-    
-    const dbModule = await getDbModule();
-    if (dbModule && process.env.DATABASE_URL) {
-      try {
-        const result = await dbModule.executeQuery(
-          'INSERT INTO posts (storage_url, content_type, uploaded_at) VALUES ($1, $2, NOW()) RETURNING id, storage_url, content_type, uploaded_at',
-          [blob.url, contentType]
-        );
-        return NextResponse.json(
-          {
-            success: true,
-            post: result[0],
-          },
-          { status: 201 }
-        );
-      } catch (dbError) {
-        console.error('Database save failed, but blob uploaded:', dbError);
-      }
-    }
 
-    // Return success even if db save failed - blob is uploaded
     return NextResponse.json(
       {
         success: true,
         post: {
-          id: Date.now().toString(),
+          id: blob.pathname,
           storage_url: blob.url,
           content_type: contentType,
           uploaded_at: new Date().toISOString(),

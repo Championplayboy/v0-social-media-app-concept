@@ -1,24 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Dynamic import to avoid build errors when db is not configured
-async function getDbModule() {
-  try {
-    return await import('@/lib/db');
-  } catch {
-    return null;
-  }
-}
-
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const offset = parseInt(searchParams.get('offset') || '0');
     const limit = parseInt(searchParams.get('limit') || '20');
 
-    const dbModule = await getDbModule();
-    
-    // If database is not available, return empty posts (frontend will use sample posts)
-    if (!dbModule || !process.env.DATABASE_URL) {
+    // If blob storage is not configured, return empty posts (frontend will use sample posts)
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
       return NextResponse.json({
         posts: [],
         total: 0,
@@ -26,22 +15,34 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const posts = await dbModule.executeQuery(
-      'SELECT id, storage_url, content_type, uploaded_at FROM posts ORDER BY uploaded_at DESC LIMIT $1 OFFSET $2',
-      [limit, offset]
-    );
+    try {
+      const { list } = await import('@vercel/blob');
+      const blobs = await list();
+      const posts = blobs.blobs
+        .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())
+        .slice(offset, offset + limit)
+        .map((blob) => ({
+          id: blob.pathname,
+          storage_url: blob.url,
+          content_type: blob.contentType,
+          uploaded_at: blob.uploadedAt,
+        }));
 
-    const countResult = await dbModule.executeQuery('SELECT COUNT(*) as count FROM posts');
-    const totalCount = countResult[0]?.count || 0;
-
-    return NextResponse.json({
-      posts: posts || [],
-      total: totalCount,
-      hasMore: offset + limit < totalCount,
-    });
+      return NextResponse.json({
+        posts,
+        total: blobs.blobs.length,
+        hasMore: offset + limit < blobs.blobs.length,
+      });
+    } catch (blobError) {
+      console.error('Blob list error:', blobError);
+      return NextResponse.json({
+        posts: [],
+        total: 0,
+        hasMore: false,
+      });
+    }
   } catch (error) {
     console.error('Fetch posts error:', error);
-    // Return empty array instead of error so frontend can use sample posts
     return NextResponse.json({
       posts: [],
       total: 0,
