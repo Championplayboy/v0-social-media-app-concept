@@ -10,7 +10,7 @@ interface Post {
   uploaded_at: string;
 }
 
-// Default sample content - 38 images from the Championbandwagon
+// Default sample content - 58 images from the Championbandwagon
 const SAMPLE_POSTS: Post[] = [
   { id: '1', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_231607-jHzJb8C8SppjkHwgvjNOdfni6CstTy.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '2', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_232314-OVYOMjLsB4uSoScsvsXInANALTg3gR.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
@@ -50,6 +50,26 @@ const SAMPLE_POSTS: Post[] = [
   { id: '36', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260407_025320-Xx4tnjrR17iejOInTuLQLVNSM58n2E.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '37', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_120332-g5iZugjxsSzRDjnbcCWnCH2obFr7Lj.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '38', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/9444717_29092262_by_xdaface_dhfvik3-414w-xVSQulAeNAUHGTDMxXxhrJqWkkmCI2.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '39', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260402_142341-oQiMaopXqs2nviqTmFQMPbns6ZGZQG.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '40', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260408_031040-sj4QqsNEMcDnjIWHZScHlE15jCrzOo.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '41', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/freepik_her-topless-no-shirt-or-bra-naked-online-onlyfans-playing-inside-her-pussy._0001%20%282%29-Co9j0Gm9ugtYSYOMUjONicyM7qYii4.jpeg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '42', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260408_031234-typhBMiJs8NM9BZUmHXBzGXHCokKQF.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '43', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260408_031530-JuIuOMiJ4w2BWV931gcMYY2myMKmo4.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '44', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260408_030726-lCGd0J89CpodDvBUKQbWjwINeDN4Sl.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '45', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260408_031623-uJBxq5V9EalcZqmUAHChUCDnbruhlv.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '46', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_000422-iLxpQO8mQ9NDylN3lBqeh3aVzhBdhw.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '47', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260408_030856-19rLnSGPNaBPjh0Rq8D0UaDbTGqPKs.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '48', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260407_205541-gOJ6MatIH4cZWfLdSKT1CLfdZPGIQW.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '49', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260408_030838-y0cduVzsKeNG9W9UefAqZ01j9CuGeq.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '50', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/freepik_her-topless-no-bra-wearing-green-thongs-smiling-by-the-door-at-this-light-skin-black-and-native-man-in-these-pictures._0001%20%281%29-vO0rYQx1HFqd7lpPhF4EddJs38CyLD.jpeg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '51', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260402_205753-wiRd7XnUpsR37xrgbVp17gvRrP5w0s.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '52', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_000133-xmgPpi5HwxPChol6owgEle3EYcYjaP.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '53', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260402_230910-LF3Ia6jZV55vJc7qpdEWZ2REVthR4Q.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '54', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260407_160241-Z0yJw32250NsKq5Ea05HlWYwYTkive.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '55', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_011734-OiQX2AnVBwIHWhh9yhZBFAYutzTlpN.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '56', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/freepik_her-topless-no-shirt-or-bra-naked-online-onlyfans-playing-inside-her-pussy._0001%20%281%29-WKXo77Z5YfYePepXQPIHaXRDCvYQLT.jpeg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '57', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260402_230959-ekyDRe7IsV2s9yHTWEyb598DG8PJnk.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '58', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260408_030513-RTJBk28pP1eG5f0mGu7yrpQqbVQTXO.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
 ];
 
 export function ReelFeed() {
