@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { ReelFeed } from '@/components/reel-feed';
 import { UploadModal } from '@/components/upload-modal';
-import { SpeechPlayer } from '@/components/speech-player';
+import { MusicPlayer } from '@/components/music-player';
 import { Button } from '@/components/ui/button';
 
 export default function Page() {
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [speechOpen, setSpeechOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const handleUploadSuccess = () => {
@@ -22,14 +22,14 @@ export default function Page() {
 
       {/* Top Right Buttons */}
       <div className="absolute top-4 right-4 z-10 flex gap-2">
-        {/* Audio/Speech Button */}
+        {/* Music Player Button */}
         <Button
-          onClick={() => setSpeechOpen(!speechOpen)}
-          className={`${speechOpen ? 'bg-purple-600 hover:bg-purple-700' : 'bg-gray-700 hover:bg-gray-600'} text-white rounded-full p-3`}
-          title="Audio & Speech"
+          onClick={() => setMusicOpen(!musicOpen)}
+          className={`${musicOpen ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-700 hover:bg-gray-600'} text-white rounded-full p-3`}
+          title="Music Player"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
           </svg>
         </Button>
 
@@ -49,10 +49,10 @@ export default function Page() {
         onUploadSuccess={handleUploadSuccess}
       />
 
-      {/* Speech Player */}
-      <SpeechPlayer 
-        isVisible={speechOpen} 
-        onClose={() => setSpeechOpen(false)} 
+      {/* Music Player */}
+      <MusicPlayer 
+        isVisible={musicOpen} 
+        onClose={() => setMusicOpen(false)} 
       />
 
       {/* Branding */}
