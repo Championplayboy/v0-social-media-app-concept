@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
 
 interface Post {
@@ -10,17 +10,18 @@ interface Post {
   uploaded_at: string;
 }
 
-// Default sample content - 78 images from the Championbandwagon
+const MATCH_BGM_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/10%20-%20Match%20BGM-Wa8HdFHGb98j2E7eRlGy3Z64M3mhL3.mp3';
+
 const SAMPLE_POSTS: Post[] = [
-  { id: '1', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_231607-jHzJb8C8SppjkHwgvjNOdfni6CstTy.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '2', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_232314-OVYOMjLsB4uSoScsvsXInANALTg3gR.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '3', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_232214-tsK3DammC586pJ1Fyfou39SyCTDh8p.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '4', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_114038-NFROhmIspyRrb2nikgQmmOER6LWAfz.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '5', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_220328-fvR5jw3Rr0Wk4z9XFJBECtTe2IBE7r.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '6', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_220411-rPtF7p79cVqYFdsyyn7Xb12cAynHHG.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '7', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_181034-U2V7HFPZOmcPI1g2htC1V8Nzg0w6NH.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '8', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_181303-I40I8ANbC3dJtP3aV5it9bAVYfIwuV.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '9', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260402_154237-0dQBhRAxueY8DUJ6C3ohYchq89NSFt.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '1',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_231607-jHzJb8C8SppjkHwgvjNOdfni6CstTy.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '2',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_232314-OVYOMjLsB4uSoScsvsXInANALTg3gR.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '3',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_232214-tsK3DammC586pJ1Fyfou39SyCTDh8p.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '4',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_114038-NFROhmIspyRrb2nikgQmmOER6LWAfz.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '5',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_220328-fvR5jw3Rr0Wk4z9XFJBECtTe2IBE7r.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '6',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_220411-rPtF7p79cVqYFdsyyn7Xb12cAynHHG.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '7',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_181034-U2V7HFPZOmcPI1g2htC1V8Nzg0w6NH.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '8',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_181303-I40I8ANbC3dJtP3aV5it9bAVYfIwuV.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '9',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260402_154237-0dQBhRAxueY8DUJ6C3ohYchq89NSFt.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '10', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_113814-QzUxEBYsDe1IEcEhIqrLbw6YwUyPOs.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '11', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260403_092914-jDZTBWveGXwvNxGDI7gzOjqqYbQfsM.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '12', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260404_231524-BQ5R0p1uvMismPkM7TITryfdfQIh1G.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
@@ -70,129 +71,134 @@ const SAMPLE_POSTS: Post[] = [
   { id: '56', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/freepik_her-topless-no-shirt-or-bra-naked-online-onlyfans-playing-inside-her-pussy._0001%20%281%29-WKXo77Z5YfYePepXQPIHaXRDCvYQLT.jpeg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '57', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260402_230959-ekyDRe7IsV2s9yHTWEyb598DG8PJnk.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '58', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260408_030513-RTJBk28pP1eG5f0mGu7yrpQqbVQTXO.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '59', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260503_235533-O13visxIkYkpOPKJ5EmG1ZEB1q8jAm.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '60', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_170832-45MdtYv0YSIYBbO4mjY6pHx4NESx2o.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '61', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_200536-NCCiZUJEzzSTf0Nzcni4Sx8eUZ91xi.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '62', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260429_223218-cekMEvwFL2mxJbVjqsMCczBBcnxmK4.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '63', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260429_223218-zj08UJ5XlUU8urvb5IvjXVXYg4BG7Z.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '64', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260430_184848-FbAxRaAeMEZ9NFhjKk2cLgTreFeSUN.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '65', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_202337-wKuOYlmVu8aEq3ZFDMBzbLWdhIYqyo.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '66', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_001355-x7Tyd5FUHCxkKVfiJkmK1mTlAXpZRM.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '67', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_001252-Ywt0RqQGTzw1O1vUHn7PL9810PQg6j.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '68', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260430_184925-CZYtdxgD9CQn9kKfPOL3hjTtGXnLRi.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '69', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_150314-WnRbZLoCsl3DzjeBeCbMPzmlH5qch5.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '70', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260429_222922-aV8qspGd2cttB85v5lJ3Uj9AxkRci9.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '71', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260503_235335-AmA5yz3h9e52dNu5VVHCtakNJ7AtOQ.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '72', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260503_235930-w4dEj6l2Wpi4bfzav8FLg1VkfBT3rF.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '73', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_201011-niYOvepTTg5IoL92q6O0IwL2YF3wUg.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '74', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_170858-d081pRW3HPWGxrJAuJqqEUXtUXDgub.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '75', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_170944-eV9nwmBIL9jlhAPWSOxV77eoK6NzlH.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '76', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260430_192731-B8ISlokqDUFka0lz56YR2zj9Vhum3b.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '77', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_171122-xgqCOxU6KG9hjkTruSEtVZyo9quN1v.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
-  { id: '78', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_171041-Pr5Cc6Waas9E1HWPiRWSqZc46NBk2e.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  // Batch from 3 messages ago (submitted before last batch)
+  { id: '59', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260430_191753-b0l02i7ROjL3lSKTmYrc3xrUkKqGPT.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '60', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/sophie-rain-age-5-bAhk8zC8Uk5u5mMpsLGH7fXniinWLH.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '61', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_202337-MvxeuI2RIuVcdWNHZIXgbjXrqUTpHF.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '62', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/a6b9e060f830fa932fda07606f62e08d-Wv8qL5ZZmfln4TAdu602Ewn3xAB7ED.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '63', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Gq7dESJXEAAeq-Y-uW9R9LcGBQBIiEpkUlWd5iG1hDOpf2.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '64', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/F-_G6cgWEAA2woP-zCL9PzbhUBveyYIy2VriQ1IkzKXmjh.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '65', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/GIqvOZEWQAAGBv7-pW090CsGjo384Hj5v0qBgYpQ9TqyxR.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '66', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/untitled_by_sophierain100_dkuq6wm-414w-74PaTfMQwu6h4Neze05pS5cD7qZBTj.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '67', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260503_235335-QvtdRWA4SVEPZeGCFbYHusiejwVFIo.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '68', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260503_233523-Ppmh73NKRfC16EvqKoxupbfQSBakNi.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '69', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260504_052223-2mW3RYOLDhgaIZ8N431xTIHejAJa8B.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '70', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/dkv0lcy-432169d5-dc7a-44f1-b329-d7aa28677150-E7LhHjiDpPqK2WBX0I93PLO141QQgy.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '71', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260502_173501-Q3NMioAC0jVZs6rT53aYUOnGb7ZROa.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '72', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260504_053151-CznW27Nww2V2MwAfi24IHaRcX3ToJi.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '73', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/untitled_by_sophierain100_dkuq6wm-414w-VeDv65ZBrmH0Lfa8Zj4dMLpHZ2nGtS.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '74', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/dk5y5v6-d2fe9252-6e8e-46f7-8008-f8fc603925b3-56jkMhWrRzD1Bz47lA0DBdCauzRoH7.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '75', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260429_221314-o8h5NS9Y91yISeeIjr4a165nv7TUCX.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  // Batch from 2 messages ago
+  { id: '76', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260503_235533-O13visxIkYkpOPKJ5EmG1ZEB1q8jAm.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '77', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_170832-45MdtYv0YSIYBbO4mjY6pHx4NESx2o.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '78', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_200536-NCCiZUJEzzSTf0Nzcni4Sx8eUZ91xi.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '79', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260429_223218-cekMEvwFL2mxJbVjqsMCczBBcnxmK4.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '80', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260429_223218-zj08UJ5XlUU8urvb5IvjXVXYg4BG7Z.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '81', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260430_184848-FbAxRaAeMEZ9NFhjKk2cLgTreFeSUN.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '82', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_202337-wKuOYlmVu8aEq3ZFDMBzbLWdhIYqyo.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '83', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_001355-x7Tyd5FUHCxkKVfiJkmK1mTlAXpZRM.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '84', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_001252-Ywt0RqQGTzw1O1vUHn7PL9810PQg6j.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '85', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260430_184925-CZYtdxgD9CQn9kKfPOL3hjTtGXnLRi.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '86', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_150314-WnRbZLoCsl3DzjeBeCbMPzmlH5qch5.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '87', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260429_222922-aV8qspGd2cttB85v5lJ3Uj9AxkRci9.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '88', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260503_235335-AmA5yz3h9e52dNu5VVHCtakNJ7AtOQ.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '89', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260503_235930-w4dEj6l2Wpi4bfzav8FLg1VkfBT3rF.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '90', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260501_201011-niYOvepTTg5IoL92q6O0IwL2YF3wUg.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '91', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_170858-d081pRW3HPWGxrJAuJqqEUXtUXDgub.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '92', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_170944-eV9nwmBIL9jlhAPWSOxV77eoK6NzlH.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '93', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260430_192731-B8ISlokqDUFka0lz56YR2zj9Vhum3b.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '94', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_171122-xgqCOxU6KG9hjkTruSEtVZyo9quN1v.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '95', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260427_171041-Pr5Cc6Waas9E1HWPiRWSqZc46NBk2e.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  // Latest batch (this message)
+  { id: '96',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260423_013030-xEGUhrPkCZfMJMxHF4csnKsf7CJ3p9.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '97',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260423_012910-xxnGt29TsWOkVsQS2fLQux9Kyxwuzf.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '98',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260418_171636-ouAjCgZYgfGt3xewBbQr3SE1dRINiN.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '99',  storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260417_180608-RyOKqolSv3vNqE3hLnS5t2QRyJXJTk.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '100', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260417_194215-8tAuaJBMGf1smj4wkoprkhy0xua3Rg.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '101', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260421_045032-rk89WSI3FESi0nu3ciQLo16YzJShH0.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '102', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260421_051415-lsS8k41xDRtTjjrLif4YUhqZKIweDD.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '103', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260423_012750-x5xdNynP7ySLJnX2Ufk4PT41LPGy5P.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '104', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260418_231046-LSBJDPwyDSwjU6Iy9H9fCO6DQcEaVg.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '105', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260421_043120-LihYvpDybcfKo6wJ1QL2HWZIuUxnMS.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '106', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260421_050941-lV5yCcn2K1tfJz6GkbQ7c5Gc9pouZl.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '107', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260421_043043-dHX6jpWU1LftJRRxKUYJch9a46O4aL.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '108', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260423_015135-0hLFh6oUXz3H0pbT3O4Lcrbk3Y4e2t.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '109', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260421_045140-tcrwfX1k8HC2B14Mcrztdv8KrnyvbV.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '110', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260417_180726-a0pFkoF1xeM1pMvLhSGaGZFxLspe6c.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '111', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260421_051118-RzdcEcD41PHFl7TAKaHEghGlB87ssm.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '112', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260423_012547-5N3LHboDSWVyzB6Jy9AlvMrOrme1iL.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '113', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260418_171856-DZBUbiTjelRPXRHFLqOXFJhc2fzmEC.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
 ];
 
-export function ReelFeed() {
+interface ReelFeedProps {
+  onAddPost?: (addFn: (url: string, type: 'image' | 'video') => void) => void;
+}
+
+export function ReelFeed({ onAddPost }: ReelFeedProps) {
   const [posts, setPosts] = useState<Post[]>(SAMPLE_POSTS);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
   const feedRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
+  const bgmRef = useRef<HTMLAudioElement | null>(null);
+  const lastBgmTrigger = useRef(-1);
 
+  // Expose addPost to parent
   useEffect(() => {
-    // Try to fetch from API, but fallback to sample posts on error
-    fetchPosts(0);
-  }, []);
-
-  const fetchPosts = async (offset: number) => {
-    try {
-      setLoading(true);
-      const response = await fetch(`/api/posts?offset=${offset}&limit=20`);
-      const data = await response.json();
-      
-      // Check if we got valid data
-      if (data.posts && Array.isArray(data.posts) && data.posts.length > 0) {
-        if (offset === 0) {
-          setPosts([...SAMPLE_POSTS, ...data.posts]);
-        } else {
-          setPosts((prev) => [...prev, ...data.posts]);
-        }
-        setHasMore(data.hasMore);
-      }
-    } catch (error) {
-      console.error('Failed to fetch posts, using sample content:', error);
-      // Keep using sample posts on error
-    } finally {
-      setLoading(false);
+    if (onAddPost) {
+      onAddPost((url: string, type: 'image' | 'video') => {
+        const newPost: Post = {
+          id: `user-${Date.now()}`,
+          storage_url: url,
+          content_type: type,
+          uploaded_at: new Date().toISOString(),
+        };
+        setPosts((prev) => [newPost, ...prev]);
+        setCurrentIndex(0);
+      });
     }
-  };
+  }, [onAddPost]);
 
-  const handleSwipe = (direction: 'up' | 'down') => {
+  // Play Match BGM every 10 reels
+  useEffect(() => {
+    const trigger = Math.floor(currentIndex / 10);
+    if (currentIndex > 0 && currentIndex % 10 === 0 && trigger !== lastBgmTrigger.current) {
+      lastBgmTrigger.current = trigger;
+      if (bgmRef.current) {
+        bgmRef.current.currentTime = 0;
+        bgmRef.current.volume = 0.5;
+        bgmRef.current.play().catch(() => {});
+      }
+    }
+  }, [currentIndex]);
+
+  const handleSwipe = useCallback((direction: 'up' | 'down') => {
     if (direction === 'up' && currentIndex < posts.length - 1) {
-      setCurrentIndex(currentIndex + 1);
-      
-      // Load more posts when near the end
-      if (currentIndex === posts.length - 5 && hasMore) {
-        fetchPosts(posts.length);
-      }
+      setCurrentIndex((i) => i + 1);
     } else if (direction === 'down' && currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1);
+      setCurrentIndex((i) => i - 1);
     }
-  };
+  }, [currentIndex, posts.length]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartY.current = e.touches[0].clientY;
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    const touchEndY = e.changedTouches[0].clientY;
-    const diff = touchStartY.current - touchEndY;
-
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) {
-        handleSwipe('up');
-      } else {
-        handleSwipe('down');
-      }
-    }
-  };
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      handleSwipe('down');
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      handleSwipe('up');
+    const diff = touchStartY.current - e.changedTouches[0].clientY;
+    if (Math.abs(diff) > 40) {
+      handleSwipe(diff > 0 ? 'up' : 'down');
     }
   };
 
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowUp') { e.preventDefault(); handleSwipe('down'); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); handleSwipe('up'); }
+    };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, posts.length]);
-
-  if (loading && posts.length === 0) {
-    return (
-      <div className="h-screen w-full flex items-center justify-center bg-black">
-        <div className="text-white text-center">
-          <p className="mb-4">Loading reels...</p>
-          <div className="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
-        </div>
-      </div>
-    );
-  }
-
-  if (posts.length === 0) {
-    return (
-      <div className="h-screen w-full flex items-center justify-center bg-black">
-        <div className="text-white text-center">
-          <p className="text-xl">No reels yet. Be the first to upload!</p>
-        </div>
-      </div>
-    );
-  }
+  }, [handleSwipe]);
 
   const currentPost = posts[currentIndex];
 
@@ -203,6 +209,9 @@ export function ReelFeed() {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
+      {/* Hidden Match BGM audio */}
+      <audio ref={bgmRef} src={MATCH_BGM_URL} preload="auto" />
+
       <div className="relative h-full w-full flex items-center justify-center bg-black">
         {currentPost.content_type === 'image' ? (
           <Image
@@ -226,17 +235,17 @@ export function ReelFeed() {
       </div>
 
       {/* Counter */}
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-black/50 px-4 py-2 rounded-full">
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-black/50 backdrop-blur-sm px-4 py-1.5 rounded-full">
         <span className="text-white text-sm font-medium">{currentIndex + 1} / {posts.length}</span>
       </div>
 
       {/* Swipe hint */}
       {currentIndex === 0 && (
-        <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 text-white text-sm opacity-70 animate-bounce">
-          <svg className="w-6 h-6 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 text-white text-sm opacity-60 animate-bounce text-center pointer-events-none">
+          <svg className="w-5 h-5 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
           </svg>
-          <p>Swipe up to view more</p>
+          <p>Swipe up</p>
         </div>
       )}
     </div>
