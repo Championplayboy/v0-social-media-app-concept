@@ -183,20 +183,20 @@ export function ReelFeed() {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      <div className="relative h-full w-full">
+      <div className="relative h-full w-full flex items-center justify-center bg-black">
         {currentPost.content_type === 'image' ? (
           <Image
             src={currentPost.storage_url}
             alt="Reel content"
             fill
-            className="object-cover"
+            className="object-contain"
             priority
             unoptimized
           />
         ) : (
           <video
             src={currentPost.storage_url}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
             autoPlay
             loop
             muted
