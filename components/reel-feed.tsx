@@ -129,19 +129,46 @@ const SAMPLE_POSTS: Post[] = [
   { id: '111', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260421_051118-RzdcEcD41PHFl7TAKaHEghGlB87ssm.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '112', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260423_012547-5N3LHboDSWVyzB6Jy9AlvMrOrme1iL.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '113', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260418_171856-DZBUbiTjelRPXRHFLqOXFJhc2fzmEC.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  // New batch
+  { id: '114', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260525_121443-xg8vg00Zquqz8Sdw6O8al6q1qtzY0T.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '115', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260524_062005-MaoVG5eyvFQT6fpCIG1lFOq4eqt5My.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '116', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260524_063236-TYDQdutkv65nFuRsHXZphxJ03v6ipo.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '117', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260524_062704-ZkaRYl31xizgc497xxVI5XKG93zOpG.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '118', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260520_044818-9oUEUCWbwBT2DOcjvxa7X2sxXm5EQN.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '119', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260521_103659-ogpshfMvkHttXw8SgAWRnivYfE06Q8.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '120', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260521_091308-JGQ6aAAGVQTFj9BD9mmZUOxe4OCbS6.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '121', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260520_192829-rVCmCcaejYGI4uRFogJjtGU9GkOkAa.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '122', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260521_105836-sHb0EZmKLfTlwaeYgG3sqFkeHCh77s.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '123', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260524_092838-QFffLjPIHMc0ULYjv9fQnx1pQnCj2s.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '124', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260524_062143-32lIvkVELnqVBKLWRsHflUNmp5BAAC.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '125', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260521_103519-U0KLWoaxcoqTzcZ7UO0DrXKheJ2BPo.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '126', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260525_070934-YhvmW9MLK4ejzGshAQkz4z2Iof9H2J.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '127', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260524_063019-5mtrbuK5r4gmzI7PPWXS6cBY8mt5yP.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '128', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260520_080041-bSVLjQrHFReoXADtVNEXfmr9IO73O5.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '129', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260521_105745-YjgVN0jB92w7FPLkWsG5HFXlsEdU8R.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '130', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260521_091351-XB8Ugm0mBecmI5SRfs6TF8GIZGd0xS.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '131', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260528_152453-qr3CTLnYoSiw2AJmiWIpG5qn4chCSh.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '132', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260521_125802-aG1AiWXUPMs9EjQmFCYSwshPxpUQau.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '133', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260524_080400-YZFSb6FmTTtIPdMSOW30bImTR7ZEM8.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
 ];
 
 interface ReelFeedProps {
   onAddPost?: (addFn: (url: string, type: 'image' | 'video') => void) => void;
 }
 
+const SLIDESHOW_INTERVAL = 8000;
+
 export function ReelFeed({ onAddPost }: ReelFeedProps) {
   const [posts, setPosts] = useState<Post[]>(SAMPLE_POSTS);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [slideshowActive, setSlideshowActive] = useState(false);
+  const [slideshowProgress, setSlideshowProgress] = useState(0);
   const feedRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
   const bgmRef = useRef<HTMLAudioElement | null>(null);
   const lastBgmTrigger = useRef(-1);
+  const slideshowTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const progressTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Expose addPost to parent
   useEffect(() => {
@@ -171,6 +198,30 @@ export function ReelFeed({ onAddPost }: ReelFeedProps) {
       }
     }
   }, [currentIndex]);
+
+  // Slideshow logic
+  useEffect(() => {
+    if (slideshowActive) {
+      setSlideshowProgress(0);
+      slideshowTimer.current = setInterval(() => {
+        setCurrentIndex((i) => (i + 1 >= posts.length ? 0 : i + 1));
+        setSlideshowProgress(0);
+      }, SLIDESHOW_INTERVAL);
+      progressTimer.current = setInterval(() => {
+        setSlideshowProgress((p) => Math.min(p + (100 / (SLIDESHOW_INTERVAL / 100)), 100));
+      }, 100);
+    } else {
+      if (slideshowTimer.current) clearInterval(slideshowTimer.current);
+      if (progressTimer.current) clearInterval(progressTimer.current);
+      setSlideshowProgress(0);
+    }
+    return () => {
+      if (slideshowTimer.current) clearInterval(slideshowTimer.current);
+      if (progressTimer.current) clearInterval(progressTimer.current);
+    };
+  }, [slideshowActive, posts.length]);
+
+  const toggleSlideshow = () => setSlideshowActive((s) => !s);
 
   const handleSwipe = useCallback((direction: 'up' | 'down') => {
     if (direction === 'up' && currentIndex < posts.length - 1) {
@@ -234,13 +285,49 @@ export function ReelFeed({ onAddPost }: ReelFeedProps) {
         )}
       </div>
 
+      {/* Slideshow progress bar */}
+      {slideshowActive && (
+        <div className="absolute top-0 left-0 right-0 h-1 bg-white/20 z-20">
+          <div
+            className="h-full bg-white transition-none"
+            style={{ width: `${slideshowProgress}%` }}
+          />
+        </div>
+      )}
+
+      {/* Slideshow toggle button */}
+      <button
+        onClick={toggleSlideshow}
+        className={`absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold shadow-lg transition-all ${
+          slideshowActive
+            ? 'bg-white text-black'
+            : 'bg-black/50 text-white border border-white/30 backdrop-blur-sm'
+        }`}
+        aria-label={slideshowActive ? 'Stop slideshow' : 'Start slideshow'}
+      >
+        {slideshowActive ? (
+          <>
+            <span className="inline-block w-2 h-2 rounded-sm bg-black" />
+            <span className="inline-block w-2 h-2 rounded-sm bg-black" />
+            Stop
+          </>
+        ) : (
+          <>
+            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            Slideshow
+          </>
+        )}
+      </button>
+
       {/* Counter */}
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-black/50 backdrop-blur-sm px-4 py-1.5 rounded-full">
         <span className="text-white text-sm font-medium">{currentIndex + 1} / {posts.length}</span>
       </div>
 
       {/* Swipe hint */}
-      {currentIndex === 0 && (
+      {currentIndex === 0 && !slideshowActive && (
         <div className="absolute bottom-20 left-1/2 -translate-x-1/2 text-white text-sm opacity-60 animate-bounce text-center pointer-events-none">
           <svg className="w-5 h-5 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
