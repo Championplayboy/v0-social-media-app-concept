@@ -104,3 +104,11 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+/* Hide v0 badge */
+[class*="v0-badge"],
+[data-testid*="badge"],
+button:has(svg):has-text("Built with v0"),
+[aria-label*="v0"] {
+  display: none !important;
+}
