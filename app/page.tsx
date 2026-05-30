@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState } from 'react';
 import { ReelFeed } from '@/components/reel-feed';
 import { UploadModal } from '@/components/upload-modal';
 import { MusicPlayer } from '@/components/music-player';
@@ -9,27 +9,23 @@ import { Button } from '@/components/ui/button';
 export default function Page() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
-  const addPostRef = useRef<((url: string, type: 'image' | 'video') => void) | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const handleRegisterAddPost = useCallback((fn: (url: string, type: 'image' | 'video') => void) => {
-    addPostRef.current = fn;
-  }, []);
-
-  const handleUploadSuccess = useCallback((url: string, type: 'image' | 'video') => {
-    addPostRef.current?.(url, type);
-    setUploadOpen(false);
-  }, []);
+  const handleUploadSuccess = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
 
   return (
     <div className="relative h-screen w-full bg-black">
       {/* Reel Feed */}
-      <ReelFeed onAddPost={handleRegisterAddPost} />
+      <ReelFeed key={refreshKey} />
 
       {/* Top Right Buttons */}
       <div className="absolute top-4 right-4 z-10 flex gap-2">
+        {/* Music Player Button */}
         <Button
           onClick={() => setMusicOpen(!musicOpen)}
-          className={`${musicOpen ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-700/80 hover:bg-gray-600'} text-white rounded-full p-3 backdrop-blur-sm`}
+          className={`${musicOpen ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-700 hover:bg-gray-600'} text-white rounded-full p-3`}
           title="Music Player"
         >
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -37,9 +33,10 @@ export default function Page() {
           </svg>
         </Button>
 
+        {/* Upload Button */}
         <Button
           onClick={() => setUploadOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-5 py-2 backdrop-blur-sm"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-6 py-2"
         >
           Upload
         </Button>
@@ -53,14 +50,14 @@ export default function Page() {
       />
 
       {/* Music Player */}
-      <MusicPlayer
-        isVisible={musicOpen}
-        onClose={() => setMusicOpen(false)}
+      <MusicPlayer 
+        isVisible={musicOpen} 
+        onClose={() => setMusicOpen(false)} 
       />
 
       {/* Branding */}
       <div className="absolute top-4 left-4 z-10">
-        <h1 className="text-white text-2xl font-bold drop-shadow-lg">Championbandwagon</h1>
+        <h1 className="text-white text-2xl font-bold">Championbandwagon</h1>
       </div>
     </div>
   );
