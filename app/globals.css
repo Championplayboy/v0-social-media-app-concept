@@ -104,3 +104,8 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+/* Hide v0 "Built with v0" injected badge */
+nextjs-portal {
+  display: none !important;
+}
