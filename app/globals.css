@@ -104,34 +104,3 @@ body {
     @apply bg-background text-foreground;
   }
 }
-
-/* Hide v0 badge - target the injected widget at fixed bottom-right */
-body::after {
-  content: '';
-  position: fixed;
-  bottom: 0;
-  right: 0;
-  width: 250px;
-  height: 60px;
-  background: inherit;
-  z-index: 9999;
-  pointer-events: auto;
-}
-
-[class*="v0-badge"],
-[data-testid*="badge"],
-[aria-label*="v0"],
-#v0-badge-container,
-[data-v0-badge],
-[class*="badge"],
-[class*="Built"] {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-
-/* Universal selector for any fixed position element in bottom-right */
-body > div[style*="position"] {
-  display: none !important;
-}
