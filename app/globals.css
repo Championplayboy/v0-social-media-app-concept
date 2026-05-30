@@ -105,20 +105,33 @@ body {
   }
 }
 
-/* Hide v0 badge - target the injected widget and its dismiss button */
+/* Hide v0 badge - target the injected widget at fixed bottom-right */
+body::after {
+  content: '';
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  width: 250px;
+  height: 60px;
+  background: inherit;
+  z-index: 9999;
+  pointer-events: auto;
+}
+
 [class*="v0-badge"],
 [data-testid*="badge"],
 [aria-label*="v0"],
 #v0-badge-container,
 [data-v0-badge],
-nextjs-portal {
+[class*="badge"],
+[class*="Built"] {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  width: 0 !important;
-  height: 0 !important;
-  overflow: hidden !important;
-  position: absolute !important;
-  clip: rect(0,0,0,0) !important;
+}
+
+/* Universal selector for any fixed position element in bottom-right */
+body > div[style*="position"] {
+  display: none !important;
 }
