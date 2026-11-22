@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { db } from '@/lib/db/index';
+import { db, getDatabaseErrorContext } from '@/lib/db/index';
 import { postUploadChunks, postUploadSessions } from '@/lib/db/schema';
 
 export const runtime = 'nodejs';
@@ -67,7 +67,7 @@ export async function PUT(
 
     return NextResponse.json({ uploaded: true, chunkIndex }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
-    console.error('Neon video chunk write failed:', error instanceof Error ? error.message : 'Unknown database error');
+    console.error('Neon video chunk write failed:', getDatabaseErrorContext(error));
     return NextResponse.json({ error: 'Could not save this part of the video. Please retry the upload.' }, { status: 503 });
   }
 }

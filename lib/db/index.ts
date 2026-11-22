@@ -14,3 +14,15 @@ const pool = globalForDatabase.postgresPool ?? new Pool({
 if (process.env.NODE_ENV !== 'production') globalForDatabase.postgresPool = pool;
 
 export const db = drizzle(pool, { schema });
+
+export function getDatabaseErrorContext(error: unknown) {
+  const cause = error && typeof error === 'object' && 'cause' in error ? error.cause : null;
+  const code = cause && typeof cause === 'object' && 'code' in cause && typeof cause.code === 'string'
+    ? cause.code
+    : 'unknown';
+
+  return {
+    errorName: error instanceof Error ? error.name : 'UnknownError',
+    databaseCode: /^[0-9A-Z]{5}$/.test(code) ? code : 'unknown',
+  };
+}

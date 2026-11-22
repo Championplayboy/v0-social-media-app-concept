@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { db } from '@/lib/db/index';
+import { db, getDatabaseErrorContext } from '@/lib/db/index';
 import { postUploadChunks, postUploadSessions, posts } from '@/lib/db/schema';
 
 export const runtime = 'nodejs';
@@ -109,7 +109,7 @@ export async function POST(
     if (error instanceof UploadRequestError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
-    console.error('Neon video finalization failed:', error instanceof Error ? error.message : 'Unknown database error');
+    console.error('Neon video finalization failed:', getDatabaseErrorContext(error));
     return NextResponse.json({ error: 'Could not publish the video. Retry the upload.' }, { status: 503 });
   }
 }

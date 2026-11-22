@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { and, inArray, isNull, lte } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { db } from '@/lib/db/index';
+import { db, getDatabaseErrorContext } from '@/lib/db/index';
 import { postUploadChunks, postUploadSessions } from '@/lib/db/schema';
 
 export const runtime = 'nodejs';
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
       headers: { 'Cache-Control': 'no-store' },
     });
   } catch (error) {
-    console.error('Neon upload session creation failed:', error instanceof Error ? error.message : 'Unknown database error');
+    console.error('Neon upload session creation failed:', getDatabaseErrorContext(error));
     return NextResponse.json({ error: 'Could not start the upload. Please try again.' }, { status: 503 });
   }
 }
