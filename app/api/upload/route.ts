@@ -1,60 +1,31 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { put } from '@vercel/blob';
+import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import { NextResponse } from 'next/server';
 
-export async function POST(request: NextRequest) {
+const allowedContentTypes = [
+  'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/heic',
+  'video/mp4', 'video/webm', 'video/quicktime',
+];
+
+export async function POST(request: Request) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    return NextResponse.json({ error: 'Public media storage is not connected.' }, { status: 503 });
+  }
+
   try {
-    const formData = await request.formData();
-    const file = formData.get('file') as File;
-
-    if (!file) {
-      return NextResponse.json(
-        { error: 'No file provided' },
-        { status: 400 }
-      );
-    }
-
-    // Validate file type
-    const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm'];
-    if (!validTypes.includes(file.type)) {
-      return NextResponse.json(
-        { error: 'Invalid file type. Only images and videos are allowed.' },
-        { status: 400 }
-      );
-    }
-
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
-      return NextResponse.json(
-        { error: 'Storage not configured. Please add Blob storage integration.' },
-        { status: 503 }
-      );
-    }
-
-    // Upload to Blob storage
-    const buffer = await file.arrayBuffer();
-    const blob = await put(`${Date.now()}-${file.name}`, buffer, {
-      access: 'public',
-      contentType: file.type,
+    const body = (await request.json()) as HandleUploadBody;
+    const response = await handleUpload({
+      body,
+      request,
+      onBeforeGenerateToken: async () => ({
+        allowedContentTypes,
+        addRandomSuffix: true,
+        tokenPayload: JSON.stringify({ purpose: 'public-community-post' }),
+      }),
     });
 
-    const contentType = file.type.startsWith('image/') ? 'image' : 'video';
-
-    return NextResponse.json(
-      {
-        success: true,
-        post: {
-          id: blob.pathname,
-          storage_url: blob.url,
-          content_type: contentType,
-          uploaded_at: new Date().toISOString(),
-        },
-      },
-      { status: 201 }
-    );
+    return NextResponse.json(response);
   } catch (error) {
-    console.error('Upload error:', error);
-    return NextResponse.json(
-      { error: 'Upload failed' },
-      { status: 500 }
-    );
+    console.error('Blob upload token failed:', error);
+    return NextResponse.json({ error: 'Could not start the upload.' }, { status: 400 });
   }
 }

@@ -1,5 +1,5 @@
 // Only import neon if DATABASE_URL is available
-let sql: ReturnType<typeof import('@neondatabase/serverless').neon> | null = null;
+let sql: Awaited<ReturnType<typeof initDb>> = null;
 
 async function initDb() {
   if (!process.env.DATABASE_URL) {

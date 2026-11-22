@@ -8,8 +8,8 @@ const _oswald = Oswald({ subsets: ['latin'], variable: '--font-oswald' })
 const _inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Championbandwagon - Share Your Moments',
-  description: 'The simplest social media reel platform. Share photos and videos with the world. No signup, no restrictions, just pure content sharing.',
+  title: 'Championbandwagon — Public Photo & Video Community',
+  description: 'Share photos, videos, and captions with the Championbandwagon community, or browse an immersive reel feed.',
   generator: 'v0.app',
   manifest: '/manifest.json',
   appleWebApp: {
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
+  userScalable: true,
   themeColor: '#000000',
 }
 

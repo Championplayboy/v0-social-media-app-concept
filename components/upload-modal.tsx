@@ -1,144 +1,164 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { upload } from '@vercel/blob/client';
+import { ImagePlus, LoaderCircle, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import type { CommunityPost } from '@/components/community-feed';
 
 interface UploadModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onUploadSuccess?: (url: string, type: 'image' | 'video') => void;
+  onUploadSuccess: (post: CommunityPost) => void;
 }
+
+const acceptedTypes = 'image/jpeg,image/png,image/gif,image/webp,image/avif,image/heic,video/mp4,video/webm,video/quicktime';
 
 export function UploadModal({ open, onOpenChange, onUploadSuccess }: UploadModalProps) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [displayName, setDisplayName] = useState('');
+  const [caption, setCaption] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
-    if (!selectedFile) return;
-
-    const isImage = selectedFile.type.startsWith('image/');
-    const isVideo = selectedFile.type.startsWith('video/');
-
-    if (!isImage && !isVideo) {
-      setError('Please select an image or video file.');
+  useEffect(() => {
+    if (!file) {
+      setPreview(null);
       return;
     }
+    const objectUrl = URL.createObjectURL(file);
+    setPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
 
+  const selectFile = (selectedFile?: File) => {
+    if (!selectedFile) return;
+    if (!selectedFile.type.startsWith('image/') && !selectedFile.type.startsWith('video/')) {
+      setError('Choose an image or video file.');
+      return;
+    }
     setFile(selectedFile);
     setError(null);
-    const objectUrl = URL.createObjectURL(selectedFile);
-    setPreview(objectUrl);
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const dropped = e.dataTransfer.files?.[0];
-    if (!dropped) return;
-    const isImage = dropped.type.startsWith('image/');
-    const isVideo = dropped.type.startsWith('video/');
-    if (!isImage && !isVideo) {
-      setError('Please drop an image or video file.');
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!file) {
+      setError('Choose a photo or video to share.');
       return;
     }
-    setFile(dropped);
+
+    setIsUploading(true);
     setError(null);
-    setPreview(URL.createObjectURL(dropped));
-  };
-
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-  };
-
-  const handleAdd = () => {
-    if (!file || !preview) {
-      setError('Please select a file first.');
-      return;
+    try {
+      const blob = await upload(file.name, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
+      });
+      const response = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          displayName: displayName.trim() || 'Bandwagon member',
+          caption: caption.trim(),
+          storageUrl: blob.url,
+          contentType: file.type.startsWith('video/') ? 'video' : 'image',
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? 'Could not publish your post.');
+      onUploadSuccess(result.post as CommunityPost);
+      setFile(null);
+      setCaption('');
+      setDisplayName('');
+      if (inputRef.current) inputRef.current.value = '';
+      onOpenChange(false);
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : 'Upload failed. Please try again.');
+    } finally {
+      setIsUploading(false);
     }
-    const type = file.type.startsWith('video/') ? 'video' : 'image';
-    onUploadSuccess?.(preview, type);
-    handleClose();
   };
 
   const handleClose = () => {
+    if (isUploading) return;
     setFile(null);
-    if (preview) URL.revokeObjectURL(preview);
-    setPreview(null);
+    setCaption('');
+    setDisplayName('');
     setError(null);
+    if (inputRef.current) inputRef.current.value = '';
     onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
-      <DialogContent className="max-w-md bg-zinc-900 border-zinc-700 text-white">
+    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && handleClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="text-white">Add to Championbandwagon</DialogTitle>
+          <DialogTitle className="text-xl font-semibold">Create a post</DialogTitle>
+          <p className="text-sm text-zinc-600">Share a moment with the public community.</p>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {/* Drop Zone */}
-          <div
-            className="border-2 border-dashed border-zinc-600 rounded-xl p-8 text-center cursor-pointer hover:border-blue-500 transition-colors"
-            onClick={() => inputRef.current?.click()}
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-          >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
             <input
               ref={inputRef}
+              id="post-media"
               type="file"
-              accept="image/*,video/*"
-              onChange={handleFileSelect}
-              className="hidden"
+              accept={acceptedTypes}
+              onChange={(event) => selectFile(event.target.files?.[0])}
+              className="sr-only"
             />
-            <svg className="w-12 h-12 mx-auto mb-3 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <p className="font-semibold text-zinc-300">Tap or drag to select</p>
-            <p className="text-sm text-zinc-500 mt-1">Photos or videos</p>
+            <label
+              htmlFor="post-media"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                selectFile(event.dataTransfer.files?.[0]);
+              }}
+              className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50 px-5 py-6 text-center transition hover:border-emerald-600 hover:bg-emerald-50/40 focus-within:outline-none focus-within:ring-2 focus-within:ring-emerald-700"
+            >
+              <ImagePlus className="mb-2 h-6 w-6 text-emerald-700" aria-hidden="true" />
+              <span className="text-sm font-semibold">{file ? 'Choose a different photo or video' : 'Select or drop a photo or video'}</span>
+              <span className="mt-1 text-xs text-zinc-500">JPG, PNG, GIF, WebP, MP4, WebM, or MOV</span>
+            </label>
           </div>
 
-          {/* Preview */}
           {preview && file && (
-            <div className="relative w-full bg-black rounded-xl overflow-hidden">
-              {file.type.startsWith('image/') ? (
-                <img src={preview} alt="Preview" className="w-full max-h-64 object-contain" />
+            <div className="relative overflow-hidden rounded-2xl bg-zinc-100">
+              <button type="button" onClick={() => setFile(null)} aria-label="Remove selected media" className="absolute right-2 top-2 z-10 rounded-full bg-black/65 p-2 text-white hover:bg-black">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+              {file.type.startsWith('video/') ? (
+                <video src={preview} controls playsInline className="max-h-64 w-full object-contain" />
               ) : (
-                <video src={preview} className="w-full max-h-64 object-contain" controls />
+                <img src={preview} alt="Selected post preview" className="max-h-64 w-full object-contain" />
               )}
             </div>
           )}
 
-          {/* File info */}
-          {file && (
-            <p className="text-xs text-zinc-400">
-              {file.name} &mdash; {(file.size / 1024 / 1024).toFixed(2)} MB
-            </p>
-          )}
-
-          {/* Error */}
-          {error && (
-            <div className="bg-red-900/40 border border-red-700 text-red-300 px-4 py-3 rounded-lg text-sm">
-              {error}
+          <div className="space-y-3">
+            <div>
+              <label htmlFor="post-name" className="mb-1.5 block text-sm font-medium">Display name <span className="font-normal text-zinc-500">(optional)</span></label>
+              <input id="post-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={40} placeholder="Bandwagon member" className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-zinc-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
             </div>
-          )}
+            <div>
+              <label htmlFor="post-caption" className="mb-1.5 block text-sm font-medium">Caption</label>
+              <textarea id="post-caption" value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={4} placeholder="What would you like to share?" className="w-full resize-y rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-zinc-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
+              <p className="mt-1 text-right text-xs text-zinc-500">{caption.length}/2200</p>
+            </div>
+          </div>
 
-          {/* Actions */}
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={handleClose} className="flex-1 border-zinc-600 text-zinc-300 hover:bg-zinc-800">
-              Cancel
-            </Button>
-            <Button
-              onClick={handleAdd}
-              disabled={!file}
-              className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-40"
-            >
-              Add to Feed
+          {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">{error}</p>}
+          <div className="flex gap-3 pt-1">
+            <Button type="button" variant="outline" onClick={handleClose} disabled={isUploading} className="flex-1 rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100 hover:text-zinc-950">Cancel</Button>
+            <Button type="submit" disabled={!file || isUploading} className="flex-1 rounded-full bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50">
+              {isUploading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Publishing...</> : 'Share post'}
             </Button>
           </div>
-        </div>
+        </form>
       </DialogContent>
     </Dialog>
   );

@@ -1,67 +1,61 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { mutate } from 'swr';
+import { Clapperboard, Music2, Plus } from 'lucide-react';
 import { ReelFeed } from '@/components/reel-feed';
 import { UploadModal } from '@/components/upload-modal';
 import { MusicPlayer } from '@/components/music-player';
-import { Button } from '@/components/ui/button';
+import { CommunityFeed, type CommunityPost } from '@/components/community-feed';
 
 export default function Page() {
+  const [activeView, setActiveView] = useState<'feed' | 'reels'>('feed');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
-  const addPostRef = useRef<((url: string, type: 'image' | 'video') => void) | null>(null);
+  const addReelRef = useRef<((url: string, type: 'image' | 'video') => void) | null>(null);
 
-  const handleRegisterAddPost = useCallback((fn: (url: string, type: 'image' | 'video') => void) => {
-    addPostRef.current = fn;
+  const registerAddReel = useCallback((fn: (url: string, type: 'image' | 'video') => void) => {
+    addReelRef.current = fn;
   }, []);
 
-  const handleUploadSuccess = useCallback((url: string, type: 'image' | 'video') => {
-    addPostRef.current?.(url, type);
-    setUploadOpen(false);
+  const handleUploadSuccess = useCallback((post: CommunityPost) => {
+    addReelRef.current?.(post.storageUrl, post.contentType);
+    setActiveView('feed');
+    void mutate((key) => typeof key === 'string' && key.startsWith('/api/posts?'));
   }, []);
 
   return (
-    <div className="relative h-screen w-full bg-black">
-      {/* Reel Feed */}
-      <ReelFeed onAddPost={handleRegisterAddPost} />
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-black">
+      {activeView === 'feed' ? (
+        <CommunityFeed onCreatePost={() => setUploadOpen(true)} />
+      ) : (
+        <ReelFeed onAddPost={registerAddReel} />
+      )}
 
-      {/* Top Right Buttons */}
-      <div className="absolute top-4 right-4 z-10 flex gap-2">
-        <Button
-          onClick={() => setMusicOpen(!musicOpen)}
-          className={`${musicOpen ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-700/80 hover:bg-gray-600'} text-white rounded-full p-3 backdrop-blur-sm`}
-          title="Music Player"
-        >
-          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
-          </svg>
-        </Button>
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-black/45 to-transparent px-4 pb-6 pt-4 sm:px-6">
+        <a href="#home" onClick={(event) => { event.preventDefault(); setActiveView('feed'); }} className="pointer-events-auto text-lg font-bold tracking-tight text-white drop-shadow-sm sm:text-xl">
+          Championbandwagon
+        </a>
+        <nav aria-label="Main navigation" className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/20 bg-black/65 p-1 text-white shadow-lg backdrop-blur-md">
+          <button onClick={() => setActiveView('feed')} aria-pressed={activeView === 'feed'} className={`rounded-full px-3 py-2 text-xs font-semibold transition sm:px-4 ${activeView === 'feed' ? 'bg-white text-zinc-900' : 'text-white hover:bg-white/15'}`}>Feed</button>
+          <button onClick={() => setActiveView('reels')} aria-pressed={activeView === 'reels'} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition sm:px-4 ${activeView === 'reels' ? 'bg-white text-zinc-900' : 'text-white hover:bg-white/15'}`}>
+            <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" /> Reels
+          </button>
+        </nav>
+        <div className="pointer-events-auto flex items-center gap-2">
+          {activeView === 'reels' && (
+            <button onClick={() => setMusicOpen((value) => !value)} aria-label={musicOpen ? 'Close music player' : 'Open music player'} aria-pressed={musicOpen} className="rounded-full border border-white/20 bg-black/65 p-2.5 text-white backdrop-blur-md transition hover:bg-black/80">
+              <Music2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+          <button onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3.5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:px-4">
+            <Plus className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Create post</span><span className="sm:hidden">Post</span>
+          </button>
+        </div>
+      </header>
 
-        <Button
-          onClick={() => setUploadOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-5 py-2 backdrop-blur-sm"
-        >
-          Upload
-        </Button>
-      </div>
-
-      {/* Upload Modal */}
-      <UploadModal
-        open={uploadOpen}
-        onOpenChange={setUploadOpen}
-        onUploadSuccess={handleUploadSuccess}
-      />
-
-      {/* Music Player */}
-      <MusicPlayer
-        isVisible={musicOpen}
-        onClose={() => setMusicOpen(false)}
-      />
-
-      {/* Branding */}
-      <div className="absolute top-4 left-4 z-10">
-        <h1 className="text-white text-2xl font-bold drop-shadow-lg">Championbandwagon</h1>
-      </div>
+      <UploadModal open={uploadOpen} onOpenChange={setUploadOpen} onUploadSuccess={handleUploadSuccess} />
+      <MusicPlayer isVisible={musicOpen && activeView === 'reels'} onClose={() => setMusicOpen(false)} />
     </div>
   );
 }
