@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const idSchema = z.string().uuid();
-const maxVideoBytes = 100 * 1024 * 1024;
+const maxVideoBytes = 200 * 1024 * 1024;
 
 class UploadRequestError extends Error {
   constructor(message: string, readonly statusCode: number) {
