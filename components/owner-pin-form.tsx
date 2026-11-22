@@ -70,7 +70,7 @@ export function OwnerPinForm() {
             {isVisible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
           </button>
         </div>
-        <p className="text-xs leading-5 text-zinc-500">Your owner code is private and is never stored in your browser.</p>
+        <p className="text-xs leading-5 text-zinc-500">Use at least 20 characters. Your owner code is private and is never stored in your browser.</p>
       </div>
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">{error}</p>}
       <button
