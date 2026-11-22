@@ -5,7 +5,6 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '@/lib/db/index';
 import { posts } from '@/lib/db/schema';
-import { removeStoredVideo, storeVideo } from '@/lib/media-storage';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -37,7 +36,7 @@ export async function GET(request: NextRequest) {
     }).from(posts).orderBy(desc(posts.createdAt), desc(posts.id)).limit(limit).offset(offset);
     const feedPosts = results.map((post) => ({
       ...post,
-      storageUrl: post.storageUrl.startsWith('data:video/mp4;base64,') || post.storageUrl.startsWith('videos/')
+      storageUrl: post.storageUrl.startsWith('data:video/mp4;base64,')
         ? `/api/posts/${post.id}/media`
         : post.storageUrl,
     }));
@@ -103,14 +102,13 @@ export async function POST(request: NextRequest) {
   }
 
   const postId = randomUUID();
-  const storageKey = `videos/${postId}.mp4`;
   try {
-    await storeVideo(storageKey, generatedVideo);
     const [createdPost] = await db.insert(posts).values({
       id: postId,
       displayName: parsed.data.displayName || 'Bandwagon member',
       caption: parsed.data.caption,
-      storageUrl: storageKey,
+      storageUrl: `/api/posts/${postId}/media`,
+      videoData: generatedVideo,
       contentType: 'video',
     }).returning({
       id: posts.id,
@@ -123,8 +121,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ post: { ...createdPost, storageUrl: `/api/posts/${createdPost.id}/media` } }, { status: 201 });
   } catch (error) {
     generationCooldowns.delete(ipAddress);
-    await removeStoredVideo(storageKey).catch(() => undefined);
-    console.error('Video storage failed:', error instanceof Error ? error.message : 'Unknown storage error');
+    console.error('Generated video database write failed:', error instanceof Error ? error.message : 'Unknown database error');
     return NextResponse.json({ error: 'The video was generated but could not be saved. Please try again.' }, { status: 503 });
   }
 }
