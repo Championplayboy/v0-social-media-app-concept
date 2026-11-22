@@ -112,12 +112,12 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
       <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">Create a video post</DialogTitle>
-          <DialogDescription className="text-sm text-zinc-600">Upload an MP4 up to 700 MB. Videos are stored in Amazon S3; no AI generation or billing is involved.</DialogDescription>
+          <DialogDescription className="text-sm text-zinc-600">Share a video with your community.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Upload an MP4 up to 700 MB. It is sent in small chunks and stored in Amazon S3, while Atlas keeps the post details. You can close this window while it uploads; keep the page open and the upload will continue.</p>
+            <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Choose a video, add your name and caption, then share it with the community. Once your video starts uploading, close this window with the X to browse other posts while it finishes. Keep this page open.</p>
             <label htmlFor="video-file" className="text-sm font-medium">Video file (MP4)</label>
             <input
               id="video-file"
@@ -154,7 +154,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
             </div>
           </div>
 
-          {isUploading && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{`Uploading ${(uploadedBytes / (1024 * 1024)).toFixed(1)} / ${((videoFile?.size ?? 0) / (1024 * 1024)).toFixed(1)} MB to Amazon S3...`}</p>}
+          {isUploading && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{`Uploading your video: ${(uploadedBytes / (1024 * 1024)).toFixed(1)} / ${((videoFile?.size ?? 0) / (1024 * 1024)).toFixed(1)} MB`}</p>}
           {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">{error}</div>}
           <div className="flex gap-3 pt-1">
             <Button type="button" variant="outline" onClick={handleClose} className="flex-1 rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100 hover:text-zinc-950">{isUploading ? 'Hide upload' : 'Cancel'}</Button>
