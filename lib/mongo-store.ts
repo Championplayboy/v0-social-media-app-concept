@@ -20,6 +20,8 @@ export type MongoUploadSession = {
   chunkCount: number;
   expiresAt: Date;
   completedPostId: string | null;
+  storageProvider?: 's3' | 'mongo';
+  mediaKeyPrefix?: string;
 };
 
 export type MongoMediaInfo = {
@@ -27,6 +29,8 @@ export type MongoMediaInfo = {
   size: number;
   videoData: Buffer | null;
   session?: MongoUploadSession;
+  s3Prefix?: string;
+  chunkSize?: number;
 };
 
 export class MongoUploadError extends Error {
@@ -46,6 +50,9 @@ type PostDocument = {
   videoData: Buffer | null;
   contentType: string;
   createdAt: Date;
+  mediaKeyPrefix?: string;
+  mediaChunkSize?: number;
+  videoSize?: number;
 };
 
 type UploadSessionDocument = {
@@ -58,6 +65,8 @@ type UploadSessionDocument = {
   chunkCount: number;
   expiresAt: Date;
   completedPostId: string | null;
+  storageProvider?: 's3' | 'mongo';
+  mediaKeyPrefix?: string;
 };
 
 type UploadChunkDocument = {
@@ -152,6 +161,8 @@ function mapSession(document: UploadSessionDocument): MongoUploadSession {
     chunkCount: document.chunkCount,
     expiresAt: document.expiresAt,
     completedPostId: document.completedPostId,
+    storageProvider: document.storageProvider,
+    mediaKeyPrefix: document.mediaKeyPrefix,
   };
 }
 
@@ -164,12 +175,20 @@ function asBuffer(value: unknown) {
   return Buffer.alloc(0);
 }
 
-async function removeExpiredSessions(sessions: Collection<UploadSessionDocument>, chunks: Collection<UploadChunkDocument>, limit = 20) {
-  const expired = await sessions.find({ expiresAt: { $lte: new Date() }, completedPostId: null }).project({ _id: 1 }).limit(limit).toArray();
-  for (const session of expired) {
-    await chunks.deleteMany({ uploadId: session._id });
-    await sessions.deleteOne({ _id: session._id, completedPostId: null });
-  }
+export async function listExpiredMongoUploadSessions(limit = 20) {
+  const { sessions } = await getCollections();
+  const expired = await sessions.find({ expiresAt: { $lte: new Date() }, completedPostId: null })
+    .project({ _id: 1, mediaKeyPrefix: 1 })
+    .limit(limit)
+    .toArray();
+  return expired.map((session) => ({ id: session._id, mediaKeyPrefix: session.mediaKeyPrefix }));
+}
+
+export async function deleteExpiredMongoUploadSession(id: string) {
+  const { sessions, chunks } = await getCollections();
+  const result = await sessions.deleteOne({ _id: id, expiresAt: { $lte: new Date() }, completedPostId: null });
+  if (result.deletedCount) await chunks.deleteMany({ uploadId: id });
+  return result.deletedCount > 0;
 }
 
 export async function listMongoPosts(limit: number, offset: number) {
@@ -182,14 +201,23 @@ export async function getMongoPost(id: string) {
   const { posts } = await getCollections();
   const document = await posts.findOne({ _id: id });
   if (!document) return null;
-  return { ...mapPost(document), videoData: document.videoData ? asBuffer(document.videoData) : null };
+  return {
+    ...mapPost(document),
+    videoData: document.videoData ? asBuffer(document.videoData) : null,
+    mediaKeyPrefix: document.mediaKeyPrefix,
+    mediaChunkSize: document.mediaChunkSize,
+    videoSize: document.videoSize,
+  };
 }
 
 export async function createMongoPost(input: {
   id?: string;
   displayName: string;
   caption: string;
-  videoData: Buffer | Uint8Array | null;
+  videoData?: Buffer | Uint8Array | null;
+  mediaKeyPrefix?: string;
+  mediaChunkSize?: number;
+  videoSize?: number;
 }) {
   const { posts } = await getCollections();
   const id = input.id ?? randomUUID();
@@ -202,6 +230,9 @@ export async function createMongoPost(input: {
     videoData: input.videoData ? Buffer.from(input.videoData) : null,
     contentType: 'video',
     createdAt,
+    mediaKeyPrefix: input.mediaKeyPrefix,
+    mediaChunkSize: input.mediaChunkSize,
+    videoSize: input.videoSize,
   };
   await posts.insertOne(document);
   return mapPost(document);
@@ -216,9 +247,10 @@ export async function createMongoUploadSession(input: {
   chunkSize: number;
   chunkCount: number;
   expiresAt: Date;
+  storageProvider: 's3' | 'mongo';
+  mediaKeyPrefix?: string;
 }) {
-  const { sessions, chunks } = await getCollections();
-  await removeExpiredSessions(sessions, chunks);
+  const { sessions } = await getCollections();
   await sessions.insertOne({
     _id: input.id,
     uploadToken: input.uploadToken,
@@ -229,6 +261,8 @@ export async function createMongoUploadSession(input: {
     chunkCount: input.chunkCount,
     expiresAt: input.expiresAt,
     completedPostId: null,
+    storageProvider: input.storageProvider,
+    mediaKeyPrefix: input.mediaKeyPrefix,
   });
 }
 
@@ -247,7 +281,7 @@ export async function saveMongoUploadChunk(uploadId: string, chunkIndex: number,
   );
 }
 
-export async function completeMongoUpload(id: string, uploadToken: string) {
+export async function completeMongoUpload(id: string, uploadToken: string, s3UploadVerified = false) {
   const { posts, sessions, chunks } = await getCollections();
   const client = await getMongoClientPromise();
   const transaction = client.startSession();
@@ -267,37 +301,43 @@ export async function completeMongoUpload(id: string, uploadToken: string) {
         return;
       }
 
-      const [summary] = await chunks.aggregate<{
-        count: number;
-        firstIndex: number | null;
-        lastIndex: number | null;
-        totalBytes: number;
-      }>([
-        { $match: { uploadId: id } },
-        {
-          $group: {
-            _id: null,
-            count: { $sum: 1 },
-            firstIndex: { $min: '$chunkIndex' },
-            lastIndex: { $max: '$chunkIndex' },
-            totalBytes: { $sum: { $binarySize: '$data' } },
+      if (uploadSession.storageProvider === 's3') {
+        if (!s3UploadVerified || !uploadSession.mediaKeyPrefix) {
+          throw new MongoUploadError('Some video parts are missing. Retry the upload.', 409);
+        }
+      } else {
+        const [summary] = await chunks.aggregate<{
+          count: number;
+          firstIndex: number | null;
+          lastIndex: number | null;
+          totalBytes: number;
+        }>([
+          { $match: { uploadId: id } },
+          {
+            $group: {
+              _id: null,
+              count: { $sum: 1 },
+              firstIndex: { $min: '$chunkIndex' },
+              lastIndex: { $max: '$chunkIndex' },
+              totalBytes: { $sum: { $binarySize: '$data' } },
+            },
           },
-        },
-      ], { session: transaction }).toArray();
+        ], { session: transaction }).toArray();
 
-      if (
-        !summary
-        || summary.count !== uploadSession.chunkCount
-        || summary.firstIndex !== 0
-        || summary.lastIndex !== uploadSession.chunkCount - 1
-        || summary.totalBytes !== uploadSession.totalSize
-      ) {
-        throw new MongoUploadError('Some video parts are missing. Retry the upload.', 409);
-      }
+        if (
+          !summary
+          || summary.count !== uploadSession.chunkCount
+          || summary.firstIndex !== 0
+          || summary.lastIndex !== uploadSession.chunkCount - 1
+          || summary.totalBytes !== uploadSession.totalSize
+        ) {
+          throw new MongoUploadError('Some video parts are missing. Retry the upload.', 409);
+        }
 
-      const firstChunk = await chunks.findOne({ uploadId: id, chunkIndex: 0 }, { session: transaction });
-      if (!firstChunk || asBuffer(firstChunk.data).toString('ascii', 4, 8) !== 'ftyp') {
-        throw new MongoUploadError('The selected file is not a valid MP4 video.', 415);
+        const firstChunk = await chunks.findOne({ uploadId: id, chunkIndex: 0 }, { session: transaction });
+        if (!firstChunk || asBuffer(firstChunk.data).toString('ascii', 4, 8) !== 'ftyp') {
+          throw new MongoUploadError('The selected file is not a valid MP4 video.', 415);
+        }
       }
 
       const postId = randomUUID();
@@ -311,6 +351,9 @@ export async function completeMongoUpload(id: string, uploadToken: string) {
         videoData: null,
         contentType: 'video',
         createdAt,
+        mediaKeyPrefix: uploadSession.storageProvider === 's3' ? uploadSession.mediaKeyPrefix : undefined,
+        mediaChunkSize: uploadSession.storageProvider === 's3' ? uploadSession.chunkSize : undefined,
+        videoSize: uploadSession.storageProvider === 's3' ? uploadSession.totalSize : undefined,
       };
       await posts.insertOne(postDocument, { session: transaction });
       await sessions.updateOne({ _id: id, uploadToken }, { $set: { completedPostId: postId } }, { session: transaction });
@@ -321,6 +364,12 @@ export async function completeMongoUpload(id: string, uploadToken: string) {
   } finally {
     await transaction.endSession();
   }
+}
+
+export async function getMongoPostMediaKeyPrefix(id: string) {
+  const { posts } = await getCollections();
+  const post = await posts.findOne({ _id: id }, { projection: { mediaKeyPrefix: 1 } });
+  return post?.mediaKeyPrefix ?? null;
 }
 
 export async function deleteMongoPost(id: string) {
@@ -355,6 +404,15 @@ async function getMongoUploadSessionByPostId(postId: string) {
 export async function getMongoMediaInfo(id: string): Promise<MongoMediaInfo | null> {
   const post = await getMongoPost(id);
   if (!post) return null;
+  if (post.mediaKeyPrefix && post.mediaChunkSize && post.videoSize) {
+    return {
+      storageUrl: post.storageUrl,
+      size: post.videoSize,
+      videoData: null,
+      s3Prefix: post.mediaKeyPrefix,
+      chunkSize: post.mediaChunkSize,
+    };
+  }
   if (post.videoData?.byteLength) {
     return { storageUrl: post.storageUrl, size: post.videoData.byteLength, videoData: post.videoData };
   }

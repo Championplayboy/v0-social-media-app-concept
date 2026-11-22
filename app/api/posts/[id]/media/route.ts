@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db/index';
 import { postUploadChunks, postUploadSessions, posts } from '@/lib/db/schema';
 import { getMongoMediaInfo, readMongoVideoRange } from '@/lib/mongo-store';
+import { readS3VideoRange } from '@/lib/s3-media-store';
 import type { MongoMediaInfo } from '@/lib/mongo-store';
 import { z } from 'zod';
 
@@ -78,7 +79,12 @@ async function serveMongoVideo(request: Request, id: string, media: MongoMediaIn
   }
   const range = getVideoRange(request, media.size);
   if (range instanceof Response) return range;
-  const bytes = await readMongoVideoRange(id, range.start, range.end, media.videoData, media.session);
+  if (media.s3Prefix && !media.chunkSize) {
+    return NextResponse.json({ error: 'Video is unavailable.' }, { status: 404 });
+  }
+  const bytes = media.s3Prefix && media.chunkSize
+    ? await readS3VideoRange(media.s3Prefix, media.chunkSize, range.start, range.end)
+    : await readMongoVideoRange(id, range.start, range.end, media.videoData, media.session);
   if (!bytes) return NextResponse.json({ error: 'Could not load this video.' }, { status: 500 });
   return videoResponse(bytes, media.size, range);
 }

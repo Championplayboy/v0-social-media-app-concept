@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getMongoUploadSession, saveMongoUploadChunk } from '@/lib/mongo-store';
+import { putS3VideoChunk } from '@/lib/s3-media-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,10 +48,15 @@ export async function PUT(
       return NextResponse.json({ error: 'The selected file is not a valid MP4 video.' }, { status: 415 });
     }
 
-    await saveMongoUploadChunk(id, chunkIndex, chunkData);
+    if (session.storageProvider === 's3') {
+      if (!session.mediaKeyPrefix) throw new Error('The S3 upload key is missing.');
+      await putS3VideoChunk(session.mediaKeyPrefix, chunkIndex, chunkData);
+    } else {
+      await saveMongoUploadChunk(id, chunkIndex, chunkData);
+    }
     return NextResponse.json({ uploaded: true, chunkIndex }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
-    console.error('Mongo video chunk write failed:', error instanceof Error ? error.message : 'Unknown error');
+    console.error('S3 video chunk write failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ error: 'Could not save this part of the video. Please retry the upload.' }, { status: 503 });
   }
 }

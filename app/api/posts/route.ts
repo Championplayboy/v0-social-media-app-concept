@@ -1,4 +1,5 @@
 import { experimental_generateVideo as generateVideo } from 'ai';
+import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { desc } from 'drizzle-orm';
 import { z } from 'zod';
@@ -7,10 +8,12 @@ import { posts } from '@/lib/db/schema';
 import {
   createMongoPost,
   deleteMongoPost,
+  getMongoPostMediaKeyPrefix,
   listMongoPosts,
   type MongoPost,
 } from '@/lib/mongo-store';
 import { hasOwnerSession, OWNER_SESSION_COOKIE } from '@/lib/owner-session';
+import { deleteS3MediaPrefix, getS3MediaPrefix, s3UploadChunkSize, uploadS3VideoBuffer } from '@/lib/s3-media-store';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -95,6 +98,8 @@ export async function DELETE(request: NextRequest) {
   }
 
   try {
+    const mediaKeyPrefix = await getMongoPostMediaKeyPrefix(parsed.data.id);
+    if (mediaKeyPrefix) await deleteS3MediaPrefix(mediaKeyPrefix);
     const deleted = await deleteMongoPost(parsed.data.id);
     if (!deleted) {
       return NextResponse.json({ error: 'This video is an existing Neon post and cannot be removed from MongoDB.' }, { status: 409 });
@@ -160,16 +165,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'The generated video was too large to publish. Try a shorter or simpler prompt.' }, { status: 413 });
   }
 
+  const postId = randomUUID();
+  const mediaKeyPrefix = getS3MediaPrefix(postId);
   try {
+    await uploadS3VideoBuffer(mediaKeyPrefix, generatedVideo);
     const post = await createMongoPost({
+      id: postId,
       displayName: parsed.data.displayName || 'Bandwagon member',
       caption: parsed.data.caption,
-      videoData: generatedVideo,
+      mediaKeyPrefix,
+      mediaChunkSize: s3UploadChunkSize,
+      videoSize: generatedVideo.byteLength,
     });
     return NextResponse.json({ post }, { status: 201 });
   } catch (error) {
+    await deleteS3MediaPrefix(mediaKeyPrefix).catch(() => undefined);
     generationCooldowns.delete(ipAddress);
-    console.error('Generated video database write failed:', error instanceof Error ? error.message : 'Unknown database error');
+    console.error('Generated video S3/Atlas write failed:', error instanceof Error ? error.message : 'Unknown storage error');
     return NextResponse.json({ error: 'The video was generated but could not be saved. Please try again.' }, { status: 503 });
   }
 }
