@@ -69,7 +69,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Community feed</h1>
             <p className="mt-2 text-sm text-zinc-600">See what everyone is sharing.</p>
           </div>
-          <button onClick={onCreatePost} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
+          <button onClick={onCreatePost} className="inline-flex shrink-0 items-center gap-2 px-2 py-3 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
             <ImagePlus className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Create post</span>
             <span className="sm:hidden">Post</span>
@@ -90,7 +90,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
             </div>
             <h2 className="mt-4 text-lg font-semibold">Start the conversation</h2>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600">Generate a short video and share it with the community. Your post will be visible to everyone.</p>
-            <button onClick={onCreatePost} className="mt-5 rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">Make the first post</button>
+            <button onClick={onCreatePost} className="mt-5 px-2 py-2.5 text-sm font-semibold text-emerald-700 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">Make the first post</button>
           </div>
         )}
 
