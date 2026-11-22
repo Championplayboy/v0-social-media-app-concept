@@ -33,24 +33,24 @@ export default function Page() {
         <ReelFeed onAddPost={registerAddReel} />
       )}
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-black/45 to-transparent px-4 pb-6 pt-4 sm:px-6">
-        <a href="#home" onClick={(event) => { event.preventDefault(); setActiveView('feed'); }} className="pointer-events-auto text-lg font-bold tracking-tight text-white drop-shadow-sm sm:text-xl">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-transparent px-4 pb-6 pt-4 sm:px-6">
+        <a href="#home" onClick={(event) => { event.preventDefault(); setActiveView('feed'); }} className={`pointer-events-auto text-lg font-bold tracking-tight sm:text-xl ${activeView === 'feed' ? 'text-zinc-900' : 'text-white drop-shadow-md'}`}>
           Championbandwagon
         </a>
-        <nav aria-label="Main navigation" className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/20 bg-black/65 p-1 text-white shadow-lg backdrop-blur-md">
-          <button onClick={() => setActiveView('feed')} aria-pressed={activeView === 'feed'} className={`rounded-full px-3 py-2 text-xs font-semibold transition sm:px-4 ${activeView === 'feed' ? 'bg-white text-zinc-900' : 'text-white hover:bg-white/15'}`}>Feed</button>
-          <button onClick={() => setActiveView('reels')} aria-pressed={activeView === 'reels'} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition sm:px-4 ${activeView === 'reels' ? 'bg-white text-zinc-900' : 'text-white hover:bg-white/15'}`}>
+        <nav aria-label="Main navigation" className={`pointer-events-auto flex items-center gap-3 p-1 ${activeView === 'feed' ? 'text-zinc-800' : 'text-white drop-shadow-md'}`}>
+          <button onClick={() => setActiveView('feed')} aria-pressed={activeView === 'feed'} className={`border-b-2 px-2 py-2 text-xs font-semibold transition sm:px-3 ${activeView === 'feed' ? 'border-emerald-700 text-emerald-800' : 'border-transparent opacity-80 hover:opacity-100'}`}>Feed</button>
+          <button onClick={() => setActiveView('reels')} aria-pressed={activeView === 'reels'} className={`inline-flex items-center gap-1.5 border-b-2 px-2 py-2 text-xs font-semibold transition sm:px-3 ${activeView === 'reels' ? 'border-emerald-400 text-emerald-300' : 'border-transparent opacity-80 hover:opacity-100'}`}>
             <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" /> Reels
           </button>
         </nav>
         <div className="pointer-events-auto flex items-center gap-2">
           {activeView === 'reels' && (
-            <button onClick={() => setMusicOpen((value) => !value)} aria-label={musicOpen ? 'Close music player' : 'Open music player'} aria-pressed={musicOpen} className="rounded-full border border-white/20 bg-black/65 p-2.5 text-white backdrop-blur-md transition hover:bg-black/80">
+            <button onClick={() => setMusicOpen((value) => !value)} aria-label={musicOpen ? 'Close music player' : 'Open music player'} aria-pressed={musicOpen} className="p-2 text-white drop-shadow-md transition hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
               <Music2 className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
-          <OwnerAccess />
-          <button onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3.5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:px-4">
+          <OwnerAccess darkBackground={activeView === 'reels'} />
+          <button onClick={() => setUploadOpen(true)} className={`inline-flex items-center gap-1.5 px-2 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:px-3 ${activeView === 'feed' ? 'text-emerald-800 hover:text-emerald-950' : 'text-emerald-300 drop-shadow-md hover:text-emerald-200'}`}>
             <Plus className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Create post</span><span className="sm:hidden">Post</span>
           </button>
         </div>

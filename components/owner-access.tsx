@@ -14,7 +14,7 @@ async function fetchOwnerSession(url: string): Promise<OwnerSessionResponse> {
   return response.json();
 }
 
-export function OwnerAccess() {
+export function OwnerAccess({ darkBackground = false }: { darkBackground?: boolean }) {
   const router = useRouter();
   const { mutate: mutateCache } = useSWRConfig();
   const { data: session, error, mutate } = useSWR('/api/owner/session', fetchOwnerSession, {
@@ -25,7 +25,7 @@ export function OwnerAccess() {
 
   if (!session?.isOwner) {
     return (
-      <Link href="/owner/login" className="rounded-full border border-emerald-500/50 bg-black/65 px-3 py-2.5 text-xs font-semibold text-emerald-400 backdrop-blur-md transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black">
+      <Link href="/owner/login" className={`px-2 py-2.5 text-xs font-semibold transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${darkBackground ? 'text-emerald-300 drop-shadow-md' : 'text-emerald-800'}`}>
         Tribalcheif BTP
       </Link>
     );
@@ -40,7 +40,7 @@ export function OwnerAccess() {
         await mutateCache((key) => typeof key === 'string' && key.startsWith('/api/posts?'));
         router.refresh();
       }}
-      className="rounded-full border border-white/25 bg-black/65 px-3 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+      className={`px-2 py-2.5 text-xs font-semibold transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${darkBackground ? 'text-white' : 'text-zinc-900'}`}
     >
       Sign out
     </button>
