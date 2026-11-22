@@ -20,6 +20,18 @@ const loginSchema = z.object({ pin: z.string().min(1).max(128) });
 const attemptWindowMs = 15 * 60 * 1000;
 const maximumFailedAttempts = 5;
 
+function isSameOriginRequest(request: NextRequest, originHeader: string) {
+  try {
+    const origin = new URL(originHeader);
+    const host = request.headers.get('host');
+    return Boolean(host)
+      && origin.host.toLowerCase() === host?.toLowerCase()
+      && origin.protocol === request.nextUrl.protocol;
+  } catch {
+    return false;
+  }
+}
+
 function cookieOptions() {
   return {
     httpOnly: true,
@@ -73,12 +85,12 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
-  if (origin && origin !== request.nextUrl.origin) {
+  if (origin && !isSameOriginRequest(request, origin)) {
     return NextResponse.json({ error: 'Sign-in request was not accepted.' }, { status: 403 });
   }
 
   if (!isOwnerCredentialsConfigured()) {
-    return NextResponse.json({ error: 'Owner sign-in is unavailable until the owner code and session secret are configured.' }, { status: 503 });
+    return NextResponse.json({ error: 'Owner login is unavailable. In Project Settings → Vars, set OWNER_PIN to a new private code of at least 20 characters and OWNER_SESSION_SECRET to a different random value of at least 32 characters, then reload.' }, { status: 503 });
   }
 
   const body = await request.json().catch(() => null);
