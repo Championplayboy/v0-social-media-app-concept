@@ -63,7 +63,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
               <ImagePlus className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-lg font-semibold">Start the conversation</h2>
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600">Share a photo or video with a caption. Your post will be visible to everyone.</p>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600">Generate a short video and share it with the community. Your post will be visible to everyone.</p>
             <button onClick={onCreatePost} className="mt-5 rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">Make the first post</button>
           </div>
         )}

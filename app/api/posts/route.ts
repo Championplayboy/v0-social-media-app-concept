@@ -1,20 +1,22 @@
+import { experimental_generateVideo as generateVideo } from 'ai';
 import { NextRequest, NextResponse } from 'next/server';
-import { desc } from 'drizzle-orm';
+import { desc, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/lib/db/index';
 import { posts } from '@/lib/db/schema';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 
 const createPostSchema = z.object({
+  prompt: z.string().trim().min(8).max(700),
   displayName: z.string().trim().max(40).default('Bandwagon member'),
   caption: z.string().trim().max(2200).default(''),
-  storageUrl: z.string().url().max(2048),
-  contentType: z.enum(['image', 'video']),
 });
 
-const publicBlobHost = (hostname: string) =>
-  hostname === 'public.blob.vercel-storage.com' || hostname.endsWith('.public.blob.vercel-storage.com');
+const maxVideoBytes = 12 * 1024 * 1024;
+const generationCooldownMs = 2 * 60 * 1000;
+const generationCooldowns = new Map<string, number>();
 
 export async function GET(request: NextRequest) {
   const parsedLimit = Number(request.nextUrl.searchParams.get('limit') ?? '24');
@@ -23,7 +25,14 @@ export async function GET(request: NextRequest) {
   const offset = Number.isFinite(parsedOffset) ? Math.max(parsedOffset, 0) : 0;
 
   try {
-    const results = await db.select().from(posts).orderBy(desc(posts.createdAt), desc(posts.id)).limit(limit).offset(offset);
+    const results = await db.select({
+      id: posts.id,
+      displayName: posts.displayName,
+      caption: posts.caption,
+      storageUrl: sql<string>`CASE WHEN ${posts.storageUrl} LIKE 'data:video/mp4;base64,%' THEN '/api/posts/' || ${posts.id} || '/media' ELSE ${posts.storageUrl} END`,
+      contentType: posts.contentType,
+      createdAt: posts.createdAt,
+    }).from(posts).orderBy(desc(posts.createdAt), desc(posts.id)).limit(limit).offset(offset);
     return NextResponse.json({ posts: results, hasMore: results.length === limit });
   } catch (error) {
     console.error('Posts query failed:', error);
@@ -36,25 +45,67 @@ export async function POST(request: NextRequest) {
   const parsed = createPostSchema.safeParse(body);
 
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Check the post details and try again.' }, { status: 400 });
+    return NextResponse.json({ error: 'Add a video description and check the post details.' }, { status: 400 });
   }
 
-  const mediaUrl = new URL(parsed.data.storageUrl);
-  if (mediaUrl.protocol !== 'https:' || !publicBlobHost(mediaUrl.hostname)) {
-    return NextResponse.json({ error: 'Posts must use a public Vercel Blob media URL.' }, { status: 400 });
+  const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
+  const now = Date.now();
+  const nextAllowedAt = generationCooldowns.get(ipAddress) ?? 0;
+  if (nextAllowedAt > now) {
+    return NextResponse.json({ error: 'Please wait a couple of minutes before generating another video.' }, { status: 429 });
+  }
+  for (const [ip, expiresAt] of generationCooldowns) {
+    if (expiresAt <= now) generationCooldowns.delete(ip);
+  }
+  if (generationCooldowns.size >= 500) {
+    return NextResponse.json({ error: 'Video generation is busy right now. Please try again shortly.' }, { status: 503 });
   }
 
+  generationCooldowns.set(ipAddress, now + generationCooldownMs);
   try {
-    const [post] = await db.insert(posts).values({
+    const { video } = await generateVideo({
+      model: 'spacexai/grok-imagine-video-1.5',
+      prompt: parsed.data.prompt,
+      aspectRatio: '9:16',
+      duration: 6,
+      poll: { intervalMs: 5000, timeoutMs: 240000 },
+    });
+
+    const videoBytes = Buffer.from(video.base64, 'base64');
+    if (!videoBytes.byteLength || videoBytes.byteLength > maxVideoBytes) {
+      generationCooldowns.delete(ipAddress);
+      return NextResponse.json({ error: 'The generated video was too large to publish. Try a shorter or simpler prompt.' }, { status: 413 });
+    }
+
+    const dataUrl = `data:video/mp4;base64,${video.base64}`;
+    const [createdPost] = await db.insert(posts).values({
       displayName: parsed.data.displayName || 'Bandwagon member',
       caption: parsed.data.caption,
-      storageUrl: mediaUrl.toString(),
-      contentType: parsed.data.contentType,
-    }).returning();
+      storageUrl: dataUrl,
+      contentType: 'video',
+    }).returning({
+      id: posts.id,
+      displayName: posts.displayName,
+      caption: posts.caption,
+      contentType: posts.contentType,
+      createdAt: posts.createdAt,
+    });
 
-    return NextResponse.json({ post }, { status: 201 });
+    return NextResponse.json({ post: { ...createdPost, storageUrl: `/api/posts/${createdPost.id}/media` } }, { status: 201 });
   } catch (error) {
-    console.error('Post creation failed:', error);
-    return NextResponse.json({ error: 'Could not publish this post.' }, { status: 500 });
+    generationCooldowns.delete(ipAddress);
+    const errorDetails = error instanceof Error
+      ? `${error.message} ${error.cause instanceof Error ? error.cause.message : ''}`
+      : String(error);
+    console.error('Grok video generation failed:', error instanceof Error ? error.message : 'Unknown provider error');
+
+    if (/customer_verification_required|valid credit card on file/i.test(errorDetails)) {
+      return NextResponse.json({
+        error: 'Vercel AI Gateway requires a valid payment card on file before Grok video generation can run.',
+        billingUrl: 'https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai%3Fmodal%3Dadd-credit-card',
+      }, { status: 402 });
+    }
+
+    return NextResponse.json({ error: 'Grok could not generate that video. Please revise the description and try again.' }, { status: 502 });
   }
 }

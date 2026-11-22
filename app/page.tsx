@@ -18,7 +18,7 @@ export default function Page() {
     addReelRef.current = fn;
   }, []);
 
-  const handleUploadSuccess = useCallback((post: CommunityPost) => {
+  const handlePostSuccess = useCallback((post: CommunityPost) => {
     addReelRef.current?.(post.storageUrl, post.contentType);
     setActiveView('feed');
     void mutate((key) => typeof key === 'string' && key.startsWith('/api/posts?'));
@@ -54,7 +54,7 @@ export default function Page() {
         </div>
       </header>
 
-      <UploadModal open={uploadOpen} onOpenChange={setUploadOpen} onUploadSuccess={handleUploadSuccess} />
+      <UploadModal open={uploadOpen} onOpenChange={setUploadOpen} onPostSuccess={handlePostSuccess} />
       <MusicPlayer isVisible={musicOpen && activeView === 'reels'} onClose={() => setMusicOpen(false)} />
     </div>
   );
