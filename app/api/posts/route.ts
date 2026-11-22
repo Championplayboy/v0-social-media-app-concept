@@ -1,9 +1,11 @@
 import { experimental_generateVideo as generateVideo } from 'ai';
 import { NextRequest, NextResponse } from 'next/server';
-import { desc, sql } from 'drizzle-orm';
+import { desc } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '@/lib/db/index';
 import { posts } from '@/lib/db/schema';
+import { removeStoredVideo, storeVideo } from '@/lib/media-storage';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -29,11 +31,17 @@ export async function GET(request: NextRequest) {
       id: posts.id,
       displayName: posts.displayName,
       caption: posts.caption,
-      storageUrl: sql<string>`CASE WHEN ${posts.storageUrl} LIKE 'data:video/mp4;base64,%' THEN '/api/posts/' || ${posts.id} || '/media' ELSE ${posts.storageUrl} END`,
+      storageUrl: posts.storageUrl,
       contentType: posts.contentType,
       createdAt: posts.createdAt,
     }).from(posts).orderBy(desc(posts.createdAt), desc(posts.id)).limit(limit).offset(offset);
-    return NextResponse.json({ posts: results, hasMore: results.length === limit });
+    const feedPosts = results.map((post) => ({
+      ...post,
+      storageUrl: post.storageUrl.startsWith('data:video/mp4;base64,') || post.storageUrl.startsWith('videos/')
+        ? `/api/posts/${post.id}/media`
+        : post.storageUrl,
+    }));
+    return NextResponse.json({ posts: feedPosts, hasMore: results.length === limit });
   } catch (error) {
     console.error('Posts query failed:', error);
     return NextResponse.json({ error: 'Could not load posts.' }, { status: 500 });
@@ -62,6 +70,7 @@ export async function POST(request: NextRequest) {
   }
 
   generationCooldowns.set(ipAddress, now + generationCooldownMs);
+  let generatedVideo: Buffer;
   try {
     const { video } = await generateVideo({
       model: 'spacexai/grok-imagine-video-1.5',
@@ -70,28 +79,7 @@ export async function POST(request: NextRequest) {
       duration: 6,
       poll: { intervalMs: 5000, timeoutMs: 240000 },
     });
-
-    const videoBytes = Buffer.from(video.base64, 'base64');
-    if (!videoBytes.byteLength || videoBytes.byteLength > maxVideoBytes) {
-      generationCooldowns.delete(ipAddress);
-      return NextResponse.json({ error: 'The generated video was too large to publish. Try a shorter or simpler prompt.' }, { status: 413 });
-    }
-
-    const dataUrl = `data:video/mp4;base64,${video.base64}`;
-    const [createdPost] = await db.insert(posts).values({
-      displayName: parsed.data.displayName || 'Bandwagon member',
-      caption: parsed.data.caption,
-      storageUrl: dataUrl,
-      contentType: 'video',
-    }).returning({
-      id: posts.id,
-      displayName: posts.displayName,
-      caption: posts.caption,
-      contentType: posts.contentType,
-      createdAt: posts.createdAt,
-    });
-
-    return NextResponse.json({ post: { ...createdPost, storageUrl: `/api/posts/${createdPost.id}/media` } }, { status: 201 });
+    generatedVideo = Buffer.from(video.base64, 'base64');
   } catch (error) {
     generationCooldowns.delete(ipAddress);
     const errorDetails = error instanceof Error
@@ -107,5 +95,36 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ error: 'Grok could not generate that video. Please revise the description and try again.' }, { status: 502 });
+  }
+
+  if (!generatedVideo.byteLength || generatedVideo.byteLength > maxVideoBytes) {
+    generationCooldowns.delete(ipAddress);
+    return NextResponse.json({ error: 'The generated video was too large to publish. Try a shorter or simpler prompt.' }, { status: 413 });
+  }
+
+  const postId = randomUUID();
+  const storageKey = `videos/${postId}.mp4`;
+  try {
+    await storeVideo(storageKey, generatedVideo);
+    const [createdPost] = await db.insert(posts).values({
+      id: postId,
+      displayName: parsed.data.displayName || 'Bandwagon member',
+      caption: parsed.data.caption,
+      storageUrl: storageKey,
+      contentType: 'video',
+    }).returning({
+      id: posts.id,
+      displayName: posts.displayName,
+      caption: posts.caption,
+      contentType: posts.contentType,
+      createdAt: posts.createdAt,
+    });
+
+    return NextResponse.json({ post: { ...createdPost, storageUrl: `/api/posts/${createdPost.id}/media` } }, { status: 201 });
+  } catch (error) {
+    generationCooldowns.delete(ipAddress);
+    await removeStoredVideo(storageKey).catch(() => undefined);
+    console.error('Video storage failed:', error instanceof Error ? error.message : 'Unknown storage error');
+    return NextResponse.json({ error: 'The video was generated but could not be saved. Please try again.' }, { status: 503 });
   }
 }

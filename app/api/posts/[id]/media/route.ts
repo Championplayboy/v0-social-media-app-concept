@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db/index';
 import { posts } from '@/lib/db/schema';
+import { retrieveStoredVideo } from '@/lib/media-storage';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,8 +32,28 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       .from(posts)
       .where(eq(posts.id, id))
       .limit(1);
+    if (!post) return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
 
-    const match = post?.storageUrl.match(/^data:video\/mp4;base64,([A-Za-z0-9+/]+=*)$/);
+    const storedVideo = /^videos\/[0-9a-f-]{36}\.mp4$/i.test(post.storageUrl);
+    if (storedVideo) {
+      const result = await retrieveStoredVideo(post.storageUrl, request.headers.get('range') ?? undefined);
+      if (!result.Body) return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
+
+      const status = result.ContentRange ? 206 : 200;
+      const headers = new Headers({
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+        'Content-Type': result.ContentType || 'video/mp4',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      if (result.ContentLength !== undefined) headers.set('Content-Length', String(result.ContentLength));
+      if (result.ContentRange) headers.set('Content-Range', result.ContentRange);
+      if (result.ETag) headers.set('ETag', result.ETag);
+
+      return new Response(result.Body.transformToWebStream(), { status, headers });
+    }
+
+    const match = post.storageUrl.match(/^data:video\/mp4;base64,([A-Za-z0-9+/]+=*)$/);
     if (!match) return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
 
     const video = Buffer.from(match[1], 'base64');
