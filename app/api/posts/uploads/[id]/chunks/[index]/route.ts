@@ -1,8 +1,6 @@
-import { and, eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { db, getDatabaseErrorContext } from '@/lib/db/index';
-import { postUploadChunks, postUploadSessions } from '@/lib/db/schema';
+import { getTursoUploadSession, saveTursoUploadChunk } from '@/lib/turso-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,18 +22,7 @@ export async function PUT(
   }
 
   try {
-    const [session] = await db.select({
-      uploadToken: postUploadSessions.uploadToken,
-      totalSize: postUploadSessions.totalSize,
-      chunkSize: postUploadSessions.chunkSize,
-      chunkCount: postUploadSessions.chunkCount,
-      expiresAt: postUploadSessions.expiresAt,
-      completedPostId: postUploadSessions.completedPostId,
-    }).from(postUploadSessions).where(and(
-      eq(postUploadSessions.id, id),
-      eq(postUploadSessions.uploadToken, uploadToken!),
-    )).limit(1);
-
+    const session = await getTursoUploadSession(id, uploadToken);
     if (!session || session.expiresAt <= new Date()) {
       return NextResponse.json({ error: 'This upload session has expired. Start the upload again.' }, { status: 404 });
     }
@@ -60,14 +47,10 @@ export async function PUT(
       return NextResponse.json({ error: 'The selected file is not a valid MP4 video.' }, { status: 415 });
     }
 
-    await db.insert(postUploadChunks).values({ uploadId: id, chunkIndex, chunkData }).onConflictDoUpdate({
-      target: [postUploadChunks.uploadId, postUploadChunks.chunkIndex],
-      set: { chunkData },
-    });
-
+    await saveTursoUploadChunk(id, chunkIndex, chunkData);
     return NextResponse.json({ uploaded: true, chunkIndex }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
-    console.error('Neon video chunk write failed:', getDatabaseErrorContext(error));
+    console.error('Turso video chunk write failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ error: 'Could not save this part of the video. Please retry the upload.' }, { status: 503 });
   }
 }

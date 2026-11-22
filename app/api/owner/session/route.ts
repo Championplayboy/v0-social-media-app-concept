@@ -1,8 +1,10 @@
-import { and, eq, gt, sql } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { db } from '@/lib/db/index';
-import { ownerPinAttempts } from '@/lib/db/schema';
+import {
+  clearTursoFailedAttempts,
+  isTursoAddressBlocked,
+  recordTursoFailedAttempt,
+} from '@/lib/turso-store';
 import {
   createOwnerSessionToken,
   hashOwnerAddress,
@@ -48,34 +50,6 @@ function getClientAddress(request: NextRequest) {
     || 'unknown';
 }
 
-async function isAddressBlocked(ipHash: string, now: Date) {
-  const [attempt] = await db.select({ blockedUntil: ownerPinAttempts.blockedUntil })
-    .from(ownerPinAttempts)
-    .where(and(eq(ownerPinAttempts.ipHash, ipHash), gt(ownerPinAttempts.blockedUntil, now)))
-    .limit(1);
-  return Boolean(attempt);
-}
-
-async function recordFailedAttempt(ipHash: string, now: Date) {
-  const resetBefore = new Date(now.getTime() - attemptWindowMs);
-  const blockedUntil = new Date(now.getTime() + attemptWindowMs);
-
-  const [attempt] = await db.insert(ownerPinAttempts).values({
-    ipHash,
-    attempts: 1,
-    windowStartedAt: now,
-  }).onConflictDoUpdate({
-    target: ownerPinAttempts.ipHash,
-    set: {
-      attempts: sql`CASE WHEN ${ownerPinAttempts.windowStartedAt} < ${resetBefore} THEN 1 ELSE ${ownerPinAttempts.attempts} + 1 END`,
-      windowStartedAt: sql`CASE WHEN ${ownerPinAttempts.windowStartedAt} < ${resetBefore} THEN ${now} ELSE ${ownerPinAttempts.windowStartedAt} END`,
-      blockedUntil: sql`CASE WHEN ${ownerPinAttempts.windowStartedAt} < ${resetBefore} THEN NULL WHEN ${ownerPinAttempts.attempts} + 1 >= ${maximumFailedAttempts} THEN ${blockedUntil} ELSE ${ownerPinAttempts.blockedUntil} END`,
-    },
-  }).returning({ blockedUntil: ownerPinAttempts.blockedUntil });
-
-  return Boolean(attempt?.blockedUntil && attempt.blockedUntil > now);
-}
-
 export async function GET(request: NextRequest) {
   return NextResponse.json(
     { isOwner: hasOwnerSession(request.cookies.get(OWNER_SESSION_COOKIE)?.value) },
@@ -103,24 +77,25 @@ export async function POST(request: NextRequest) {
   const now = new Date();
 
   try {
-    if (await isAddressBlocked(ipHash, now)) {
+    if (await isTursoAddressBlocked(ipHash, now)) {
       return NextResponse.json({ error: 'Too many attempts. Try again in 15 minutes.' }, { status: 429 });
     }
 
     if (!matchesOwnerCode(parsed.data.pin)) {
-      const isBlocked = await recordFailedAttempt(ipHash, now);
+      const isBlocked = await recordTursoFailedAttempt(ipHash, now, attemptWindowMs, maximumFailedAttempts);
       return NextResponse.json(
         { error: isBlocked ? 'Too many attempts. Try again in 15 minutes.' : 'That owner code is incorrect.' },
         { status: isBlocked ? 429 : 401 },
       );
     }
 
-    await db.delete(ownerPinAttempts).where(eq(ownerPinAttempts.ipHash, ipHash));
+    await clearTursoFailedAttempts(ipHash);
     const response = NextResponse.json({ isOwner: true });
     response.cookies.set(OWNER_SESSION_COOKIE, createOwnerSessionToken(), cookieOptions());
     response.headers.set('Cache-Control', 'no-store');
     return response;
-  } catch {
+  } catch (error) {
+    console.error('Owner sign-in storage failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ error: 'Could not sign in right now. Please try again.' }, { status: 503 });
   }
 }

@@ -1,10 +1,15 @@
 import { experimental_generateVideo as generateVideo } from 'ai';
 import { NextRequest, NextResponse } from 'next/server';
-import { desc, eq, inArray } from 'drizzle-orm';
-import { randomUUID } from 'node:crypto';
+import { desc } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/lib/db/index';
-import { postUploadChunks, postUploadSessions, posts } from '@/lib/db/schema';
+import { posts } from '@/lib/db/schema';
+import {
+  createTursoPost,
+  deleteTursoPost,
+  listTursoPosts,
+  type TursoPost,
+} from '@/lib/turso-store';
 import { hasOwnerSession, OWNER_SESSION_COOKIE } from '@/lib/owner-session';
 
 export const dynamic = 'force-dynamic';
@@ -20,54 +25,57 @@ const maxVideoBytes = 12 * 1024 * 1024;
 const generationCooldownMs = 2 * 60 * 1000;
 const generationCooldowns = new Map<string, number>();
 
-async function saveVideoPost(videoData: Buffer, displayName: string, caption: string) {
-  const id = randomUUID();
-  const [post] = await db.insert(posts).values({
-    id,
-    displayName: displayName || 'Bandwagon member',
-    caption,
-    storageUrl: `/api/posts/${id}/media`,
-    videoData,
-    contentType: 'video',
-  }).returning({
-    id: posts.id,
-    displayName: posts.displayName,
-    caption: posts.caption,
-    contentType: posts.contentType,
-    createdAt: posts.createdAt,
-  });
-
-  return { ...post, storageUrl: `/api/posts/${post.id}/media` };
+function comparePosts(a: TursoPost, b: TursoPost) {
+  return b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
 }
 
 export async function GET(request: NextRequest) {
   const parsedLimit = Number(request.nextUrl.searchParams.get('limit') ?? '24');
   const parsedOffset = Number(request.nextUrl.searchParams.get('offset') ?? '0');
   const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 50) : 24;
-  const offset = Number.isFinite(parsedOffset) ? Math.max(parsedOffset, 0) : 0;
-
+  const offset = Number.isFinite(parsedOffset) ? Math.min(Math.max(parsedOffset, 0), 5000) : 0;
+  const sourceLimit = limit + offset + 1;
   const isOwner = hasOwnerSession(request.cookies.get(OWNER_SESSION_COOKIE)?.value);
 
-  try {
-    const results = await db.select({
+  const [tursoResult, legacyResult] = await Promise.allSettled([
+    listTursoPosts(sourceLimit, 0),
+    db.select({
       id: posts.id,
       displayName: posts.displayName,
       caption: posts.caption,
       storageUrl: posts.storageUrl,
       contentType: posts.contentType,
       createdAt: posts.createdAt,
-    }).from(posts).orderBy(desc(posts.createdAt), desc(posts.id)).limit(limit).offset(offset);
-    const feedPosts = results.map((post) => ({
-      ...post,
-      storageUrl: post.storageUrl.startsWith('data:video/mp4;base64,')
-        ? `/api/posts/${post.id}/media`
-        : post.storageUrl,
-    }));
-    return NextResponse.json({ posts: feedPosts, hasMore: results.length === limit, isOwner });
-  } catch (error) {
-    console.error('Posts query failed:', error);
-    return NextResponse.json({ error: 'Could not load posts.' }, { status: 500 });
+    }).from(posts).orderBy(desc(posts.createdAt), desc(posts.id)).limit(sourceLimit),
+  ]);
+
+  if (tursoResult.status === 'rejected' && legacyResult.status === 'rejected') {
+    console.error('Post feed queries failed:', {
+      turso: tursoResult.reason instanceof Error ? tursoResult.reason.message : 'Unknown error',
+      legacy: legacyResult.reason instanceof Error ? legacyResult.reason.message : 'Unknown error',
+    });
+    return NextResponse.json({ error: 'Could not load posts.' }, { status: 503 });
   }
+
+  const postsById = new Map<string, TursoPost>();
+  if (tursoResult.status === 'fulfilled') {
+    for (const post of tursoResult.value) postsById.set(post.id, post);
+  }
+  if (legacyResult.status === 'fulfilled') {
+    for (const post of legacyResult.value) {
+      postsById.set(post.id, {
+        ...post,
+        createdAt: post.createdAt.toISOString(),
+        storageUrl: post.storageUrl.startsWith('data:video/mp4;base64,')
+          ? `/api/posts/${post.id}/media`
+          : post.storageUrl,
+      });
+    }
+  }
+
+  const allPosts = [...postsById.values()].sort(comparePosts);
+  const feedPosts = allPosts.slice(offset, offset + limit);
+  return NextResponse.json({ posts: feedPosts, hasMore: allPosts.length > offset + limit, isOwner });
 }
 
 export async function DELETE(request: NextRequest) {
@@ -87,23 +95,10 @@ export async function DELETE(request: NextRequest) {
   }
 
   try {
-    const deleted = await db.transaction(async (tx) => {
-      const [post] = await tx.select({ id: posts.id }).from(posts).where(eq(posts.id, parsed.data.id)).limit(1);
-      if (!post) return false;
-
-      const uploadSessions = await tx.select({ id: postUploadSessions.id })
-        .from(postUploadSessions)
-        .where(eq(postUploadSessions.completedPostId, post.id));
-      if (uploadSessions.length) {
-        const uploadIds = uploadSessions.map((upload) => upload.id);
-        await tx.delete(postUploadChunks).where(inArray(postUploadChunks.uploadId, uploadIds));
-        await tx.delete(postUploadSessions).where(inArray(postUploadSessions.id, uploadIds));
-      }
-      await tx.delete(posts).where(eq(posts.id, post.id));
-      return true;
-    });
-
-    if (!deleted) return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
+    const deleted = await deleteTursoPost(parsed.data.id);
+    if (!deleted) {
+      return NextResponse.json({ error: 'This video is not stored in Turso. Existing Neon videos are preserved while storage is being moved.' }, { status: 409 });
+    }
     return NextResponse.json({ deleted: true });
   } catch (error) {
     console.error('Owner video takedown failed:', error instanceof Error ? error.message : 'Unknown error');
@@ -166,7 +161,11 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const post = await saveVideoPost(generatedVideo, parsed.data.displayName || 'Bandwagon member', parsed.data.caption);
+    const post = await createTursoPost({
+      displayName: parsed.data.displayName || 'Bandwagon member',
+      caption: parsed.data.caption,
+      videoData: generatedVideo,
+    });
     return NextResponse.json({ post }, { status: 201 });
   } catch (error) {
     generationCooldowns.delete(ipAddress);
