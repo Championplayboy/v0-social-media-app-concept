@@ -3,10 +3,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { desc, eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { auth } from '@/lib/auth';
 import { db } from '@/lib/db/index';
 import { postUploadChunks, postUploadSessions, posts } from '@/lib/db/schema';
-import { isOwnerEmail } from '@/lib/owner';
+import { hasOwnerSession, OWNER_SESSION_COOKIE } from '@/lib/owner-session';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -47,13 +46,7 @@ export async function GET(request: NextRequest) {
   const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 50) : 24;
   const offset = Number.isFinite(parsedOffset) ? Math.max(parsedOffset, 0) : 0;
 
-  let isOwner = false;
-  try {
-    const session = await auth.api.getSession({ headers: request.headers });
-    isOwner = isOwnerEmail(session?.user.email);
-  } catch (error) {
-    console.error('Owner session lookup failed:', error instanceof Error ? error.message : 'Unknown error');
-  }
+  const isOwner = hasOwnerSession(request.cookies.get(OWNER_SESSION_COOKIE)?.value);
 
   try {
     const results = await db.select({
@@ -78,8 +71,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!isOwnerEmail(session?.user.email)) {
+  const origin = request.headers.get('origin');
+  if (origin && origin !== request.nextUrl.origin) {
+    return NextResponse.json({ error: 'Only the owner can remove community videos.' }, { status: 403 });
+  }
+
+  if (!hasOwnerSession(request.cookies.get(OWNER_SESSION_COOKIE)?.value)) {
     return NextResponse.json({ error: 'Only the owner can remove community videos.' }, { status: 403 });
   }
 
