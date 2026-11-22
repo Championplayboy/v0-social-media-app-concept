@@ -23,8 +23,10 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
   const [billingUrl, setBillingUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadedBytes, setUploadedBytes] = useState(0);
   const isBusy = isGenerating || isUploading;
-  const maxUploadVideoBytes = 4 * 1024 * 1024;
+  const maxUploadVideoBytes = 100 * 1024 * 1024;
+  const uploadChunkConcurrency = 3;
 
   const resetForm = () => {
     setMode('upload');
@@ -35,6 +37,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
     setDisplayName('');
     setError(null);
     setBillingUrl(null);
+    setUploadedBytes(0);
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -49,15 +52,50 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
       }
 
       setIsUploading(true);
+      setUploadedBytes(0);
       try {
-        const formData = new FormData();
-        formData.append('video', videoFile);
-        formData.append('displayName', displayName.trim());
-        formData.append('caption', caption.trim());
+        const startResponse = await fetch('/api/posts/uploads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            totalSize: videoFile.size,
+            displayName: displayName.trim(),
+            caption: caption.trim(),
+          }),
+        });
+        const upload = await startResponse.json();
+        if (!startResponse.ok) throw new Error(upload.error ?? 'Could not start the video upload.');
 
-        const response = await fetch('/api/posts', { method: 'POST', body: formData });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error ?? 'Could not upload your video.');
+        let completedBytes = 0;
+        for (let firstIndex = 0; firstIndex < upload.chunkCount; firstIndex += uploadChunkConcurrency) {
+          const chunkIndexes = Array.from(
+            { length: Math.min(uploadChunkConcurrency, upload.chunkCount - firstIndex) },
+            (_, offset) => firstIndex + offset,
+          );
+          await Promise.all(chunkIndexes.map(async (chunkIndex: number) => {
+            const start = chunkIndex * upload.chunkSize;
+            const chunk = videoFile.slice(start, Math.min(start + upload.chunkSize, videoFile.size));
+            const chunkResponse = await fetch(`/api/posts/uploads/${upload.uploadId}/chunks/${chunkIndex}`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/octet-stream',
+                Authorization: `Bearer ${upload.uploadToken}`,
+              },
+              body: chunk,
+            });
+            const chunkResult = await chunkResponse.json().catch(() => ({}));
+            if (!chunkResponse.ok) throw new Error(chunkResult.error ?? 'Could not upload a video part.');
+            completedBytes += chunk.size;
+            setUploadedBytes(completedBytes);
+          }));
+        }
+
+        const completeResponse = await fetch(`/api/posts/uploads/${upload.uploadId}/complete`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${upload.uploadToken}` },
+        });
+        const result = await completeResponse.json();
+        if (!completeResponse.ok) throw new Error(result.error ?? 'Could not publish your video.');
 
         onPostSuccess(result.post as CommunityPost);
         resetForm();
@@ -112,7 +150,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
       <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">Create a video post</DialogTitle>
-          <DialogDescription className="text-sm text-zinc-600">Upload a video without AI billing, or optionally generate one with Grok when billing is enabled.</DialogDescription>
+          <DialogDescription className="text-sm text-zinc-600">Upload an MP4 up to 100 MB without AI generation, or optionally generate one with Grok when billing is enabled.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -130,7 +168,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
 
           {mode === 'upload' ? (
             <div className="flex flex-col gap-2">
-              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Upload an MP4 up to 4 MB. This path uses no AI service or paid generation.</p>
+              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Upload an MP4 up to 100 MB. It is sent in small chunks and stored in Neon; this path does not use AI generation.</p>
               <label htmlFor="video-file" className="text-sm font-medium">Video file (MP4)</label>
               <input
                 id="video-file"
@@ -144,7 +182,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
                   if (file && file.size > maxUploadVideoBytes) {
                     event.currentTarget.value = '';
                     setVideoFile(null);
-                    setError('Choose an MP4 video under 4 MB.');
+                    setError('Choose an MP4 video that is 100 MB or smaller.');
                     return;
                   }
                   setVideoFile(file);
@@ -152,7 +190,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
                 }}
                 className="block w-full cursor-pointer rounded-xl border border-zinc-300 bg-white text-sm text-zinc-700 file:mr-4 file:border-0 file:bg-emerald-50 file:px-4 file:py-3 file:font-semibold file:text-emerald-900 hover:file:bg-emerald-100 disabled:opacity-50"
               />
-              {videoFile && <p className="text-xs text-zinc-600">Selected: {videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} MB</p>}
+              {videoFile && <p className="text-xs text-zinc-600">Selected: {videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} MB of 100 MB</p>}
             </div>
           ) : (
             <>
@@ -192,7 +230,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
             </div>
           </div>
 
-          {isBusy && <p role="status" className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{isUploading ? 'Uploading and publishing your video...' : 'Generating and publishing your video. Keep this window open.'}</p>}
+          {isBusy && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{isUploading ? `Uploading ${(uploadedBytes / (1024 * 1024)).toFixed(1)} / ${((videoFile?.size ?? 0) / (1024 * 1024)).toFixed(1)} MB to Neon...` : 'Generating and publishing your video. Keep this window open.'}</p>}
           {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"><p>{error}</p>{billingUrl && <a href={billingUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold underline underline-offset-2">Open AI Gateway billing settings</a>}</div>}
           <div className="flex gap-3 pt-1">
             <Button type="button" variant="outline" onClick={handleClose} disabled={isBusy} className="flex-1 rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100 hover:text-zinc-950">Cancel</Button>
