@@ -27,7 +27,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
   const { data, error, isLoading, isValidating, size, setSize } = useSWRInfinite(
     (pageIndex, previousPage) => {
       if (previousPage && !previousPage.hasMore) return null;
-      return `/api/posts?limit=24&offset=${pageIndex * 24}`;
+      return `/api/posts?limit=12&offset=${pageIndex * 12}`;
     },
     fetchPosts,
     { revalidateOnFocus: true, persistSize: true },
@@ -84,7 +84,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
                 {post.contentType === 'image' ? (
                   <Image src={post.storageUrl} alt={`Photo shared by ${post.displayName}`} width={1200} height={1200} unoptimized className="max-h-[70vh] w-full object-contain" />
                 ) : (
-                  <video src={post.storageUrl} controls playsInline preload="metadata" className="max-h-[70vh] w-full object-contain" aria-label={`Video shared by ${post.displayName}`} />
+                  <video src={post.storageUrl} controls playsInline preload="none" className="max-h-[70vh] w-full object-contain" aria-label={`Video shared by ${post.displayName}`} />
                 )}
               </div>
               {post.caption && <p className="whitespace-pre-wrap break-words px-5 py-4 text-sm leading-6 text-zinc-800"><span className="mr-2 font-semibold text-zinc-950">{post.displayName}</span>{post.caption}</p>}
