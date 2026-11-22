@@ -65,7 +65,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
       <div className="mx-auto max-w-2xl px-4 pb-24 pt-20 sm:px-8 sm:pt-24">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">The public square</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Green💚Friday Jeraniushow🏠ofda🌟✨⭐S</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Community feed</h1>
             <p className="mt-2 text-sm text-zinc-600">See what everyone is sharing.</p>
           </div>
