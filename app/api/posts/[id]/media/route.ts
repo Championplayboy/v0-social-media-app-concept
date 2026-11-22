@@ -7,7 +7,7 @@ import { posts } from '@/lib/db/schema';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const maxVideoBytes = 400 * 1024 * 1024;
+const maxVideoBytes = 500 * 1024 * 1024;
 const maxResponseBytes = 3 * 1024 * 1024;
 const idSchema = z.string().uuid();
 

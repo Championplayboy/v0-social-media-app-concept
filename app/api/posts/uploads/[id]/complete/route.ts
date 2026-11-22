@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db/index';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const idSchema = z.string().uuid();
-const maxVideoBytes = 400 * 1024 * 1024;
+const maxVideoBytes = 500 * 1024 * 1024;
 
 class UploadRequestError extends Error {
   constructor(message: string, readonly statusCode: number) {
@@ -51,20 +51,31 @@ export async function POST(
         return { post: { ...existingPost, storageUrl: `/api/posts/${existingPost.id}/media` }, alreadyPublished: true };
       }
 
-      const chunks = await tx.select({
-        chunkIndex: postUploadChunks.chunkIndex,
-        chunkData: postUploadChunks.chunkData,
-      }).from(postUploadChunks)
-        .where(eq(postUploadChunks.uploadId, id))
-        .orderBy(asc(postUploadChunks.chunkIndex));
+      const [chunkSummary] = await tx.select({
+        count: sql<number>`count(*)::int`,
+        firstIndex: sql<number | null>`min(${postUploadChunks.chunkIndex})::int`,
+        lastIndex: sql<number | null>`max(${postUploadChunks.chunkIndex})::int`,
+        totalBytes: sql<number>`coalesce(sum(octet_length(${postUploadChunks.chunkData})), 0)::int`,
+      }).from(postUploadChunks).where(eq(postUploadChunks.uploadId, id));
 
-      if (chunks.length !== session.chunkCount || chunks.some((chunk, index) => chunk.chunkIndex !== index)) {
+      if (
+        chunkSummary.count !== session.chunkCount ||
+        chunkSummary.firstIndex !== 0 ||
+        chunkSummary.lastIndex !== session.chunkCount - 1 ||
+        chunkSummary.totalBytes !== session.totalSize
+      ) {
         throw new UploadRequestError('Some video parts are missing. Retry the upload.', 409);
       }
+      if (chunkSummary.totalBytes > maxVideoBytes) {
+        throw new UploadRequestError('This video is larger than the 500 MB upload limit.', 413);
+      }
 
-      const videoData = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk.chunkData)), session.totalSize);
-      if (videoData.byteLength !== session.totalSize || videoData.byteLength > maxVideoBytes || videoData.toString('ascii', 4, 8) !== 'ftyp') {
-        throw new UploadRequestError('The uploaded file is not a complete, valid MP4 video.', 415);
+      const [firstChunk] = await tx.select({ chunkData: postUploadChunks.chunkData })
+        .from(postUploadChunks)
+        .where(and(eq(postUploadChunks.uploadId, id), eq(postUploadChunks.chunkIndex, 0)))
+        .limit(1);
+      if (!firstChunk || Buffer.from(firstChunk.chunkData).toString('ascii', 4, 8) !== 'ftyp') {
+        throw new UploadRequestError('The selected file is not a valid MP4 video.', 415);
       }
 
       const postId = randomUUID();
@@ -73,7 +84,11 @@ export async function POST(
         displayName: session.displayName || 'Bandwagon member',
         caption: session.caption,
         storageUrl: `/api/posts/${postId}/media`,
-        videoData,
+        videoData: sql<Buffer>`(
+          SELECT string_agg(${postUploadChunks.chunkData}, ''::bytea ORDER BY ${postUploadChunks.chunkIndex})
+          FROM ${postUploadChunks}
+          WHERE ${postUploadChunks.uploadId} = ${id}
+        )`,
         contentType: 'video',
       }).returning({
         id: posts.id,
