@@ -5,10 +5,12 @@ import { db } from '@/lib/db/index';
 import { posts } from '@/lib/db/schema';
 import {
   deleteMongoPost,
+  getMongoPostInteractionSummaries,
   getMongoPostMediaKeyPrefix,
   listMongoPosts,
   type MongoPost,
 } from '@/lib/mongo-store';
+import { VISITOR_SESSION_COOKIE, VISITOR_SESSION_MAX_AGE_SECONDS, getOrCreateVisitorSession } from '@/lib/visitor-session';
 import { hasOwnerSession, OWNER_SESSION_COOKIE } from '@/lib/owner-session';
 import { deleteS3MediaPrefix } from '@/lib/s3-media-store';
 
@@ -64,7 +66,30 @@ export async function GET(request: NextRequest) {
 
   const allPosts = [...postsById.values()].sort(comparePosts);
   const feedPosts = allPosts.slice(offset, offset + limit);
-  return NextResponse.json({ posts: feedPosts, hasMore: allPosts.length > offset + limit, isOwner });
+  const visitorSession = getOrCreateVisitorSession(request.cookies.get(VISITOR_SESSION_COOKIE)?.value);
+  const interactionSummaries = await getMongoPostInteractionSummaries(
+    feedPosts.map((post) => post.id),
+    visitorSession.visitorId,
+  );
+  const postsWithInteractions = feedPosts.map((post) => ({
+    ...post,
+    ...interactionSummaries[post.id],
+  }));
+  const response = NextResponse.json({
+    posts: postsWithInteractions,
+    hasMore: allPosts.length > offset + limit,
+    isOwner,
+  }, { headers: { 'Cache-Control': 'private, no-store' } });
+  if (visitorSession.cookieValue) {
+    response.cookies.set(VISITOR_SESSION_COOKIE, visitorSession.cookieValue, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: VISITOR_SESSION_MAX_AGE_SECONDS,
+    });
+  }
+  return response;
 }
 
 export async function DELETE(request: NextRequest) {

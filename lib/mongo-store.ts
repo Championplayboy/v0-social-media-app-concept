@@ -33,6 +33,23 @@ export type MongoMediaInfo = {
   chunkSize?: number;
 };
 
+export type PostReaction = 'like' | 'dislike';
+
+export type PostInteractionSummary = {
+  likeCount: number;
+  dislikeCount: number;
+  commentCount: number;
+  myReaction: PostReaction | null;
+};
+
+export type MongoPostComment = {
+  id: string;
+  postId: string;
+  authorName: string;
+  text: string;
+  createdAt: string;
+};
+
 export class MongoUploadError extends Error {
   readonly statusCode: number;
 
@@ -82,6 +99,22 @@ type OwnerAttemptDocument = {
   blockedUntil: Date | null;
 };
 
+type PostReactionDocument = {
+  _id: string;
+  postId: string;
+  visitorId: string;
+  reaction: PostReaction;
+};
+
+type PostCommentDocument = {
+  _id: string;
+  postId: string;
+  visitorId: string;
+  authorName: string;
+  text: string;
+  createdAt: Date;
+};
+
 type MongoGlobals = typeof globalThis & {
   mongoClientPromise?: Promise<MongoClient>;
   mongoDatabasePromise?: Promise<Db>;
@@ -117,6 +150,8 @@ export async function getMongoDatabase() {
           database.collection<UploadSessionDocument>('upload_sessions').createIndex({ completedPostId: 1 }),
           database.collection<UploadSessionDocument>('upload_sessions').createIndex({ expiresAt: 1, completedPostId: 1 }),
           database.collection<UploadChunkDocument>('upload_chunks').createIndex({ uploadId: 1, chunkIndex: 1 }, { unique: true }),
+          database.collection<PostReactionDocument>('post_reactions').createIndex({ postId: 1, reaction: 1 }),
+          database.collection<PostCommentDocument>('post_comments').createIndex({ postId: 1, createdAt: -1 }),
         ]);
         return database;
       })
@@ -136,6 +171,8 @@ async function getCollections() {
     sessions: database.collection<UploadSessionDocument>('upload_sessions'),
     chunks: database.collection<UploadChunkDocument>('upload_chunks'),
     attempts: database.collection<OwnerAttemptDocument>('owner_pin_attempts'),
+    reactions: database.collection<PostReactionDocument>('post_reactions'),
+    comments: database.collection<PostCommentDocument>('post_comments'),
   };
 }
 
@@ -224,7 +261,7 @@ export async function createMongoPost(input: {
   const createdAt = new Date();
   const document: PostDocument = {
     _id: id,
-    displayName: input.displayName || 'Bandwagon member',
+    displayName: input.displayName || "Visitor's post",
     caption: input.caption,
     storageUrl: `/api/posts/${id}/media`,
     videoData: input.videoData ? Buffer.from(input.videoData) : null,
@@ -345,7 +382,7 @@ export async function completeMongoUpload(id: string, uploadToken: string, s3Upl
       const storageUrl = `/api/posts/${postId}/media`;
       const postDocument: PostDocument = {
         _id: postId,
-        displayName: uploadSession.displayName || 'Bandwagon member',
+        displayName: uploadSession.displayName || "Visitor's post",
         caption: uploadSession.caption,
         storageUrl,
         videoData: null,
@@ -366,6 +403,85 @@ export async function completeMongoUpload(id: string, uploadToken: string, s3Upl
   }
 }
 
+export async function hasMongoPost(id: string) {
+  const { posts } = await getCollections();
+  return Boolean(await posts.findOne({ _id: id }, { projection: { _id: 1 } }));
+}
+
+export async function getMongoPostInteractionSummaries(postIds: string[], visitorId: string) {
+  const summaries: Record<string, PostInteractionSummary> = Object.fromEntries(
+    postIds.map((id) => [id, { likeCount: 0, dislikeCount: 0, commentCount: 0, myReaction: null }]),
+  );
+  if (postIds.length === 0) return summaries;
+
+  const { reactions, comments } = await getCollections();
+  const [reactionDocuments, commentCounts] = await Promise.all([
+    reactions.find({ postId: { $in: postIds } }).toArray(),
+    comments.aggregate<{ _id: string; count: number }>([
+      { $match: { postId: { $in: postIds } } },
+      { $group: { _id: '$postId', count: { $sum: 1 } } },
+    ]).toArray(),
+  ]);
+
+  for (const reaction of reactionDocuments) {
+    const summary = summaries[reaction.postId];
+    if (!summary) continue;
+    if (reaction.reaction === 'like') summary.likeCount += 1;
+    if (reaction.reaction === 'dislike') summary.dislikeCount += 1;
+    if (reaction.visitorId === visitorId) summary.myReaction = reaction.reaction;
+  }
+  for (const item of commentCounts) {
+    if (summaries[item._id]) summaries[item._id].commentCount = item.count;
+  }
+  return summaries;
+}
+
+export async function setMongoPostReaction(postId: string, visitorId: string, reaction: PostReaction | null) {
+  const { reactions } = await getCollections();
+  const id = `${postId}:${visitorId}`;
+  if (reaction === null) {
+    await reactions.deleteOne({ _id: id, postId, visitorId });
+  } else {
+    await reactions.updateOne(
+      { _id: id },
+      { $set: { postId, visitorId, reaction } },
+      { upsert: true },
+    );
+  }
+}
+
+export async function listMongoPostComments(postId: string, limit = 50) {
+  const { comments } = await getCollections();
+  const documents = await comments.find({ postId }).sort({ createdAt: -1, _id: -1 }).limit(limit).toArray();
+  return documents.reverse().map((comment) => ({
+    id: comment._id,
+    postId: comment.postId,
+    authorName: comment.authorName,
+    text: comment.text,
+    createdAt: comment.createdAt.toISOString(),
+  } satisfies MongoPostComment));
+}
+
+export async function createMongoPostComment(input: { postId: string; visitorId: string; text: string }) {
+  const { comments } = await getCollections();
+  const document: PostCommentDocument = {
+    _id: randomUUID(),
+    postId: input.postId,
+    visitorId: input.visitorId,
+    authorName: 'Visitor',
+    text: input.text,
+    createdAt: new Date(),
+  };
+  await comments.insertOne(document);
+  return {
+    id: document._id,
+    postId: document.postId,
+    authorName: document.authorName,
+    text: document.text,
+    createdAt: document.createdAt.toISOString(),
+  } satisfies MongoPostComment;
+}
+
 export async function getMongoPostMediaKeyPrefix(id: string) {
   const { posts } = await getCollections();
   const post = await posts.findOne({ _id: id }, { projection: { mediaKeyPrefix: 1 } });
@@ -373,7 +489,7 @@ export async function getMongoPostMediaKeyPrefix(id: string) {
 }
 
 export async function deleteMongoPost(id: string) {
-  const { posts, sessions, chunks } = await getCollections();
+  const { posts, sessions, chunks, reactions, comments } = await getCollections();
   const client = await getMongoClientPromise();
   const transaction = client.startSession();
   try {
@@ -386,6 +502,8 @@ export async function deleteMongoPost(id: string) {
         await chunks.deleteMany({ uploadId: { $in: uploadSessions.map((session) => session._id) } }, { session: transaction });
         await sessions.deleteMany({ _id: { $in: uploadSessions.map((session) => session._id) } }, { session: transaction });
       }
+      await reactions.deleteMany({ postId: id }, { session: transaction });
+      await comments.deleteMany({ postId: id }, { session: transaction });
       await posts.deleteOne({ _id: id }, { session: transaction });
       deleted = true;
     });
