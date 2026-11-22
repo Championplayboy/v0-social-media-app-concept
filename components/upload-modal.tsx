@@ -25,7 +25,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
   const [isUploading, setIsUploading] = useState(false);
   const [uploadedBytes, setUploadedBytes] = useState(0);
   const isBusy = isGenerating || isUploading;
-  const maxUploadVideoBytes = 500 * 1024 * 1024;
+  const maxUploadVideoBytes = 700 * 1024 * 1024;
   const uploadChunkConcurrency = 3;
 
   const resetForm = () => {
@@ -156,7 +156,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
       <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">Create a video post</DialogTitle>
-          <DialogDescription className="text-sm text-zinc-600">Upload an MP4 up to 500 MB without AI generation, or optionally generate one with Grok when billing is enabled.</DialogDescription>
+          <DialogDescription className="text-sm text-zinc-600">Upload an MP4 up to 700 MB without AI generation, or optionally generate one with Grok when billing is enabled.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -174,7 +174,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
 
           {mode === 'upload' ? (
             <div className="flex flex-col gap-2">
-              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Upload an MP4 up to 500 MB. It is sent in small chunks and stored in Neon; this path does not use AI generation.</p>
+              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Upload an MP4 up to 700 MB. It is sent in small chunks and stored in Neon; this path does not use AI generation.</p>
               <label htmlFor="video-file" className="text-sm font-medium">Video file (MP4)</label>
               <input
                 id="video-file"
@@ -188,7 +188,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
                   if (file && file.size > maxUploadVideoBytes) {
                     event.currentTarget.value = '';
                     setVideoFile(null);
-                    setError('Choose an MP4 video that is 500 MB or smaller.');
+                    setError('Choose an MP4 video that is 700 MB or smaller.');
                     return;
                   }
                   setVideoFile(file);
@@ -196,7 +196,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
                 }}
                 className="block w-full cursor-pointer rounded-xl border border-zinc-300 bg-white text-sm text-zinc-700 file:mr-4 file:border-0 file:bg-emerald-50 file:px-4 file:py-3 file:font-semibold file:text-emerald-900 hover:file:bg-emerald-100 disabled:opacity-50"
               />
-              {videoFile && <p className="text-xs text-zinc-600">Selected: {videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} MB of 500 MB</p>}
+              {videoFile && <p className="text-xs text-zinc-600">Selected: {videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} MB of 700 MB</p>}
             </div>
           ) : (
             <>

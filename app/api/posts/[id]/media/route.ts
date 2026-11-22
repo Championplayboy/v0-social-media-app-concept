@@ -1,13 +1,13 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db/index';
-import { posts } from '@/lib/db/schema';
+import { postUploadChunks, postUploadSessions, posts } from '@/lib/db/schema';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const maxVideoBytes = 500 * 1024 * 1024;
+const maxVideoBytes = 700 * 1024 * 1024;
 const maxResponseBytes = 3 * 1024 * 1024;
 const idSchema = z.string().uuid();
 
@@ -36,6 +36,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     let legacyVideo: Buffer | null = null;
     let size = post.size ?? 0;
+    let uploadSession: { id: string; chunkSize: number } | null = null;
+
+    if (!size) {
+      const [session] = await db.select({
+        id: postUploadSessions.id,
+        chunkSize: postUploadSessions.chunkSize,
+        totalSize: postUploadSessions.totalSize,
+      }).from(postUploadSessions).where(eq(postUploadSessions.completedPostId, id)).limit(1);
+      if (session) {
+        uploadSession = session;
+        size = session.totalSize;
+      }
+    }
+
     if (!size) {
       const legacyMatch = post.storageUrl.match(/^data:video\/mp4;base64,([A-Za-z0-9+/]+=*)$/);
       if (!legacyMatch) return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
@@ -72,11 +86,34 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     end = Math.min(end, start + maxResponseBytes - 1);
     const responseLength = end - start + 1;
-    const chunk = legacyVideo
-      ? legacyVideo.subarray(start, end + 1)
-      : (await db.select({
-          data: sql<Buffer>`substring(${posts.videoData} from ${start + 1} for ${responseLength})`,
-        }).from(posts).where(eq(posts.id, id)).limit(1))[0]?.data;
+    let chunk: Buffer | undefined;
+    if (legacyVideo) {
+      chunk = legacyVideo.subarray(start, end + 1);
+    } else if (uploadSession) {
+      const firstChunkIndex = Math.floor(start / uploadSession.chunkSize);
+      const lastChunkIndex = Math.floor(end / uploadSession.chunkSize);
+      const videoChunks = await db.select({
+        chunkIndex: postUploadChunks.chunkIndex,
+        data: postUploadChunks.chunkData,
+      }).from(postUploadChunks).where(and(
+        eq(postUploadChunks.uploadId, uploadSession.id),
+        gte(postUploadChunks.chunkIndex, firstChunkIndex),
+        lte(postUploadChunks.chunkIndex, lastChunkIndex),
+      )).orderBy(asc(postUploadChunks.chunkIndex));
+
+      const parts = videoChunks.map((videoChunk) => {
+        const chunkStart = videoChunk.chunkIndex * uploadSession.chunkSize;
+        const localStart = Math.max(0, start - chunkStart);
+        const localEnd = Math.min(videoChunk.data.byteLength, end - chunkStart + 1);
+        return Buffer.from(videoChunk.data).subarray(localStart, localEnd);
+      }).filter((part) => part.byteLength > 0);
+      const assembledBytes = parts.reduce((total, part) => total + part.byteLength, 0);
+      if (assembledBytes === responseLength) chunk = Buffer.concat(parts, responseLength);
+    } else {
+      chunk = (await db.select({
+        data: sql<Buffer>`substring(${posts.videoData} from ${start + 1} for ${responseLength})`,
+      }).from(posts).where(eq(posts.id, id)).limit(1))[0]?.data;
+    }
     if (!chunk || chunk.byteLength !== responseLength) {
       return NextResponse.json({ error: 'Could not load this video.' }, { status: 500 });
     }

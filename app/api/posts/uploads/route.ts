@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { inArray, lte } from 'drizzle-orm';
+import { and, inArray, isNull, lte } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db/index';
@@ -8,7 +8,7 @@ import { postUploadChunks, postUploadSessions } from '@/lib/db/schema';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const maxVideoBytes = 500 * 1024 * 1024;
+const maxVideoBytes = 700 * 1024 * 1024;
 const chunkSize = 3 * 1024 * 1024;
 const uploadCooldownMs = 30 * 1000;
 const uploadCooldowns = new Map<string, number>();
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const parsed = uploadSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Choose an MP4 video between 12 bytes and 500 MB, and check the post details.' }, { status: 400 });
+    return NextResponse.json({ error: 'Choose an MP4 video between 12 bytes and 700 MB, and check the post details.' }, { status: 400 });
   }
 
   const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   try {
     const expiredSessions = await db.select({ id: postUploadSessions.id })
       .from(postUploadSessions)
-      .where(lte(postUploadSessions.expiresAt, new Date()))
+      .where(and(lte(postUploadSessions.expiresAt, new Date()), isNull(postUploadSessions.completedPostId)))
       .limit(20);
     if (expiredSessions.length) {
       const expiredIds = expiredSessions.map((session) => session.id);

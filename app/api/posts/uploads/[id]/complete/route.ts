@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const idSchema = z.string().uuid();
-const maxVideoBytes = 500 * 1024 * 1024;
+const maxVideoBytes = 700 * 1024 * 1024;
 
 class UploadRequestError extends Error {
   constructor(message: string, readonly statusCode: number) {
@@ -67,7 +67,7 @@ export async function POST(
         throw new UploadRequestError('Some video parts are missing. Retry the upload.', 409);
       }
       if (chunkSummary.totalBytes > maxVideoBytes) {
-        throw new UploadRequestError('This video is larger than the 500 MB upload limit.', 413);
+        throw new UploadRequestError('This video is larger than the 700 MB upload limit.', 413);
       }
 
       const [firstChunk] = await tx.select({ chunkData: postUploadChunks.chunkData })
@@ -84,11 +84,7 @@ export async function POST(
         displayName: session.displayName || 'Bandwagon member',
         caption: session.caption,
         storageUrl: `/api/posts/${postId}/media`,
-        videoData: sql<Buffer>`(
-          SELECT string_agg(${postUploadChunks.chunkData}, ''::bytea ORDER BY ${postUploadChunks.chunkIndex})
-          FROM ${postUploadChunks}
-          WHERE ${postUploadChunks.uploadId} = ${id}
-        )`,
+        videoData: null,
         contentType: 'video',
       }).returning({
         id: posts.id,
@@ -98,7 +94,6 @@ export async function POST(
         createdAt: posts.createdAt,
       });
 
-      await tx.delete(postUploadChunks).where(eq(postUploadChunks.uploadId, id));
       await tx.update(postUploadSessions)
         .set({ completedPostId: createdPost.id })
         .where(eq(postUploadSessions.id, id));
