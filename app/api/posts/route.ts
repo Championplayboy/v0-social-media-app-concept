@@ -1,32 +1,18 @@
-import { experimental_generateVideo as generateVideo } from 'ai';
-import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { desc } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/lib/db/index';
 import { posts } from '@/lib/db/schema';
 import {
-  createMongoPost,
   deleteMongoPost,
   getMongoPostMediaKeyPrefix,
   listMongoPosts,
   type MongoPost,
 } from '@/lib/mongo-store';
 import { hasOwnerSession, OWNER_SESSION_COOKIE } from '@/lib/owner-session';
-import { deleteS3MediaPrefix, getS3MediaPrefix, s3UploadChunkSize, uploadS3VideoBuffer } from '@/lib/s3-media-store';
+import { deleteS3MediaPrefix } from '@/lib/s3-media-store';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300;
-
-const createPostSchema = z.object({
-  prompt: z.string().trim().min(8).max(700),
-  displayName: z.string().trim().max(40).default('Bandwagon member'),
-  caption: z.string().trim().max(2200).default(''),
-});
-
-const maxVideoBytes = 12 * 1024 * 1024;
-const generationCooldownMs = 2 * 60 * 1000;
-const generationCooldowns = new Map<string, number>();
 
 function comparePosts(a: MongoPost, b: MongoPost) {
   return b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
@@ -111,77 +97,3 @@ export async function DELETE(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => null);
-  const parsed = createPostSchema.safeParse(body);
-
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Add a video description and check the post details.' }, { status: 400 });
-  }
-
-  const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
-  const now = Date.now();
-  const nextAllowedAt = generationCooldowns.get(ipAddress) ?? 0;
-  if (nextAllowedAt > now) {
-    return NextResponse.json({ error: 'Please wait a couple of minutes before generating another video.' }, { status: 429 });
-  }
-  for (const [ip, expiresAt] of generationCooldowns) {
-    if (expiresAt <= now) generationCooldowns.delete(ip);
-  }
-  if (generationCooldowns.size >= 500) {
-    return NextResponse.json({ error: 'Video generation is busy right now. Please try again shortly.' }, { status: 503 });
-  }
-
-  generationCooldowns.set(ipAddress, now + generationCooldownMs);
-  let generatedVideo: Buffer;
-  try {
-    const { video } = await generateVideo({
-      model: 'spacexai/grok-imagine-video-1.5',
-      prompt: parsed.data.prompt,
-      aspectRatio: '9:16',
-      duration: 6,
-      poll: { intervalMs: 5000, timeoutMs: 240000 },
-    });
-    generatedVideo = Buffer.from(video.base64, 'base64');
-  } catch (error) {
-    generationCooldowns.delete(ipAddress);
-    const errorDetails = error instanceof Error
-      ? `${error.message} ${error.cause instanceof Error ? error.cause.message : ''}`
-      : String(error);
-    console.error('Grok video generation failed:', error instanceof Error ? error.message : 'Unknown provider error');
-
-    if (/customer_verification_required|valid credit card on file/i.test(errorDetails)) {
-      return NextResponse.json({
-        error: 'Vercel AI Gateway requires a valid payment card on file before Grok video generation can run.',
-        billingUrl: 'https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai%3Fmodal%3Dadd-credit-card',
-      }, { status: 402 });
-    }
-
-    return NextResponse.json({ error: 'Grok could not generate that video. Please revise the description and try again.' }, { status: 502 });
-  }
-
-  if (!generatedVideo.byteLength || generatedVideo.byteLength > maxVideoBytes) {
-    generationCooldowns.delete(ipAddress);
-    return NextResponse.json({ error: 'The generated video was too large to publish. Try a shorter or simpler prompt.' }, { status: 413 });
-  }
-
-  const postId = randomUUID();
-  const mediaKeyPrefix = getS3MediaPrefix(postId);
-  try {
-    await uploadS3VideoBuffer(mediaKeyPrefix, generatedVideo);
-    const post = await createMongoPost({
-      id: postId,
-      displayName: parsed.data.displayName || 'Bandwagon member',
-      caption: parsed.data.caption,
-      mediaKeyPrefix,
-      mediaChunkSize: s3UploadChunkSize,
-      videoSize: generatedVideo.byteLength,
-    });
-    return NextResponse.json({ post }, { status: 201 });
-  } catch (error) {
-    await deleteS3MediaPrefix(mediaKeyPrefix).catch(() => undefined);
-    generationCooldowns.delete(ipAddress);
-    console.error('Generated video S3/Atlas write failed:', error instanceof Error ? error.message : 'Unknown storage error');
-    return NextResponse.json({ error: 'The video was generated but could not be saved. Please try again.' }, { status: 503 });
-  }
-}
