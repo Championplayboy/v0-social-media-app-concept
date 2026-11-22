@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
-  clearTursoFailedAttempts,
-  isTursoAddressBlocked,
-  recordTursoFailedAttempt,
-} from '@/lib/turso-store';
+  clearMongoFailedAttempts,
+  isMongoAddressBlocked,
+  recordMongoFailedAttempt,
+} from '@/lib/mongo-store';
 import {
   createOwnerSessionToken,
   hashOwnerAddress,
@@ -77,19 +77,19 @@ export async function POST(request: NextRequest) {
   const now = new Date();
 
   try {
-    if (await isTursoAddressBlocked(ipHash, now)) {
+    if (await isMongoAddressBlocked(ipHash, now)) {
       return NextResponse.json({ error: 'Too many attempts. Try again in 15 minutes.' }, { status: 429 });
     }
 
     if (!matchesOwnerCode(parsed.data.pin)) {
-      const isBlocked = await recordTursoFailedAttempt(ipHash, now, attemptWindowMs, maximumFailedAttempts);
+      const isBlocked = await recordMongoFailedAttempt(ipHash, now, attemptWindowMs, maximumFailedAttempts);
       return NextResponse.json(
         { error: isBlocked ? 'Too many attempts. Try again in 15 minutes.' : 'That owner code is incorrect.' },
         { status: isBlocked ? 429 : 401 },
       );
     }
 
-    await clearTursoFailedAttempts(ipHash);
+    await clearMongoFailedAttempts(ipHash);
     const response = NextResponse.json({ isOwner: true });
     response.cookies.set(OWNER_SESSION_COOKIE, createOwnerSessionToken(), cookieOptions());
     response.headers.set('Cache-Control', 'no-store');

@@ -5,11 +5,11 @@ import { z } from 'zod';
 import { db } from '@/lib/db/index';
 import { posts } from '@/lib/db/schema';
 import {
-  createTursoPost,
-  deleteTursoPost,
-  listTursoPosts,
-  type TursoPost,
-} from '@/lib/turso-store';
+  createMongoPost,
+  deleteMongoPost,
+  listMongoPosts,
+  type MongoPost,
+} from '@/lib/mongo-store';
 import { hasOwnerSession, OWNER_SESSION_COOKIE } from '@/lib/owner-session';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +25,7 @@ const maxVideoBytes = 12 * 1024 * 1024;
 const generationCooldownMs = 2 * 60 * 1000;
 const generationCooldowns = new Map<string, number>();
 
-function comparePosts(a: TursoPost, b: TursoPost) {
+function comparePosts(a: MongoPost, b: MongoPost) {
   return b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
 }
 
@@ -37,8 +37,8 @@ export async function GET(request: NextRequest) {
   const sourceLimit = limit + offset + 1;
   const isOwner = hasOwnerSession(request.cookies.get(OWNER_SESSION_COOKIE)?.value);
 
-  const [tursoResult, legacyResult] = await Promise.allSettled([
-    listTursoPosts(sourceLimit, 0),
+  const [mongoResult, legacyResult] = await Promise.allSettled([
+    listMongoPosts(sourceLimit, 0),
     db.select({
       id: posts.id,
       displayName: posts.displayName,
@@ -49,17 +49,17 @@ export async function GET(request: NextRequest) {
     }).from(posts).orderBy(desc(posts.createdAt), desc(posts.id)).limit(sourceLimit),
   ]);
 
-  if (tursoResult.status === 'rejected' && legacyResult.status === 'rejected') {
+  if (mongoResult.status === 'rejected' && legacyResult.status === 'rejected') {
     console.error('Post feed queries failed:', {
-      turso: tursoResult.reason instanceof Error ? tursoResult.reason.message : 'Unknown error',
+      mongo: mongoResult.reason instanceof Error ? mongoResult.reason.message : 'Unknown error',
       legacy: legacyResult.reason instanceof Error ? legacyResult.reason.message : 'Unknown error',
     });
     return NextResponse.json({ error: 'Could not load posts.' }, { status: 503 });
   }
 
-  const postsById = new Map<string, TursoPost>();
-  if (tursoResult.status === 'fulfilled') {
-    for (const post of tursoResult.value) postsById.set(post.id, post);
+  const postsById = new Map<string, MongoPost>();
+  if (mongoResult.status === 'fulfilled') {
+    for (const post of mongoResult.value) postsById.set(post.id, post);
   }
   if (legacyResult.status === 'fulfilled') {
     for (const post of legacyResult.value) {
@@ -95,9 +95,9 @@ export async function DELETE(request: NextRequest) {
   }
 
   try {
-    const deleted = await deleteTursoPost(parsed.data.id);
+    const deleted = await deleteMongoPost(parsed.data.id);
     if (!deleted) {
-      return NextResponse.json({ error: 'This video is not stored in Turso. Existing Neon videos are preserved while storage is being moved.' }, { status: 409 });
+      return NextResponse.json({ error: 'This video is an existing Neon post and cannot be removed from MongoDB.' }, { status: 409 });
     }
     return NextResponse.json({ deleted: true });
   } catch (error) {
@@ -161,7 +161,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const post = await createTursoPost({
+    const post = await createMongoPost({
       displayName: parsed.data.displayName || 'Bandwagon member',
       caption: parsed.data.caption,
       videoData: generatedVideo,

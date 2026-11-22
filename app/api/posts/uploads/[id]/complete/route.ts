@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { completeTursoUpload, TursoUploadError } from '@/lib/turso-store';
+import { completeMongoUpload, MongoUploadError } from '@/lib/mongo-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,16 +19,16 @@ export async function POST(
   }
 
   try {
-    const result = await completeTursoUpload(id, uploadToken!);
+    const result = await completeMongoUpload(id, uploadToken!);
     return NextResponse.json({ post: result.post }, {
       status: result.alreadyPublished ? 200 : 201,
       headers: { 'Cache-Control': 'no-store' },
     });
   } catch (error) {
-    if (error instanceof TursoUploadError) {
+    if (error instanceof MongoUploadError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
-    console.error('Turso video finalization failed:', error instanceof Error ? error.message : 'Unknown error');
+    console.error('Mongo video finalization failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ error: 'Could not publish the video. Retry the upload.' }, { status: 503 });
   }
 }

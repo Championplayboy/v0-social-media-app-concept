@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createTursoUploadSession } from '@/lib/turso-store';
+import { createMongoUploadSession } from '@/lib/mongo-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
   const chunkCount = Math.ceil(parsed.data.totalSize / chunkSize);
 
   try {
-    await createTursoUploadSession({
+    await createMongoUploadSession({
       id,
       uploadToken,
       displayName: parsed.data.displayName,
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
       headers: { 'Cache-Control': 'no-store' },
     });
   } catch (error) {
-    console.error('Turso upload session creation failed:', error instanceof Error ? error.message : 'Unknown error');
+    console.error('Mongo upload session creation failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ error: 'Could not start the upload. Please try again.' }, { status: 503 });
   }
 }

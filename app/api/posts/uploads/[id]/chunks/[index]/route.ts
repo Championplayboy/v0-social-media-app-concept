@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getTursoUploadSession, saveTursoUploadChunk } from '@/lib/turso-store';
+import { getMongoUploadSession, saveMongoUploadChunk } from '@/lib/mongo-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,7 @@ export async function PUT(
   }
 
   try {
-    const session = await getTursoUploadSession(id, uploadToken);
+    const session = await getMongoUploadSession(id, uploadToken);
     if (!session || session.expiresAt <= new Date()) {
       return NextResponse.json({ error: 'This upload session has expired. Start the upload again.' }, { status: 404 });
     }
@@ -47,10 +47,10 @@ export async function PUT(
       return NextResponse.json({ error: 'The selected file is not a valid MP4 video.' }, { status: 415 });
     }
 
-    await saveTursoUploadChunk(id, chunkIndex, chunkData);
+    await saveMongoUploadChunk(id, chunkIndex, chunkData);
     return NextResponse.json({ uploaded: true, chunkIndex }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
-    console.error('Turso video chunk write failed:', error instanceof Error ? error.message : 'Unknown error');
+    console.error('Mongo video chunk write failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ error: 'Could not save this part of the video. Please retry the upload.' }, { status: 503 });
   }
 }

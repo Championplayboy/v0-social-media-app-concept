@@ -172,7 +172,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
 
           {mode === 'upload' ? (
             <div className="flex flex-col gap-2">
-              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Upload an MP4 up to 700 MB. It is sent in small chunks and stored in Turso; this path does not use AI generation. You can close this window while it uploads; keep the page open and the upload will continue.</p>
+              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Upload an MP4 up to 700 MB. It is sent in small chunks and stored in MongoDB; this path does not use AI generation. You can close this window while it uploads; keep the page open and the upload will continue.</p>
               <label htmlFor="video-file" className="text-sm font-medium">Video file (MP4)</label>
               <input
                 id="video-file"
@@ -234,7 +234,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
             </div>
           </div>
 
-          {isBusy && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{isUploading ? `Uploading ${(uploadedBytes / (1024 * 1024)).toFixed(1)} / ${((videoFile?.size ?? 0) / (1024 * 1024)).toFixed(1)} MB to Turso...` : 'Generating and publishing your video. Keep this window open.'}</p>}
+          {isBusy && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{isUploading ? `Uploading ${(uploadedBytes / (1024 * 1024)).toFixed(1)} / ${((videoFile?.size ?? 0) / (1024 * 1024)).toFixed(1)} MB to MongoDB...` : 'Generating and publishing your video. Keep this window open.'}</p>}
           {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"><p>{error}</p>{billingUrl && <a href={billingUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold underline underline-offset-2">Open AI Gateway billing settings</a>}</div>}
           <div className="flex gap-3 pt-1">
             <Button type="button" variant="outline" onClick={handleClose} className="flex-1 rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100 hover:text-zinc-950">{isBusy ? 'Hide upload' : 'Cancel'}</Button>

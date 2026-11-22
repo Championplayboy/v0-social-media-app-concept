@@ -2,8 +2,8 @@ import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db/index';
 import { postUploadChunks, postUploadSessions, posts } from '@/lib/db/schema';
-import { getTursoMediaInfo, readTursoVideoRange } from '@/lib/turso-store';
-import type { TursoMediaInfo } from '@/lib/turso-store';
+import { getMongoMediaInfo, readMongoVideoRange } from '@/lib/mongo-store';
+import type { MongoMediaInfo } from '@/lib/mongo-store';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -72,13 +72,13 @@ function videoResponse(bytes: Buffer, size: number, range: VideoRange) {
   return new Response(bytes, { status, headers });
 }
 
-async function serveTursoVideo(request: Request, id: string, media: TursoMediaInfo) {
+async function serveMongoVideo(request: Request, id: string, media: MongoMediaInfo) {
   if (!media.size || media.size > maxVideoBytes) {
     return NextResponse.json({ error: 'Video is unavailable.' }, { status: 404 });
   }
   const range = getVideoRange(request, media.size);
   if (range instanceof Response) return range;
-  const bytes = await readTursoVideoRange(id, range.start, range.end, media.videoData, media.session);
+  const bytes = await readMongoVideoRange(id, range.start, range.end, media.videoData, media.session);
   if (!bytes) return NextResponse.json({ error: 'Could not load this video.' }, { status: 500 });
   return videoResponse(bytes, media.size, range);
 }
@@ -160,19 +160,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
   }
 
-  let tursoError: unknown;
+  let mongoError: unknown;
   try {
-    const media = await getTursoMediaInfo(id);
-    if (media) return await serveTursoVideo(request, id, media);
+    const media = await getMongoMediaInfo(id);
+    if (media) return await serveMongoVideo(request, id, media);
   } catch (error) {
-    tursoError = error;
+    mongoError = error;
   }
 
   try {
     const legacyResponse = await serveLegacyVideo(request, id);
     if (legacyResponse) return legacyResponse;
-    if (tursoError) {
-      console.error('Turso video retrieval failed:', tursoError instanceof Error ? tursoError.message : 'Unknown error');
+    if (mongoError) {
+      console.error('Mongo video retrieval failed:', mongoError instanceof Error ? mongoError.message : 'Unknown error');
       return NextResponse.json({ error: 'Could not load this video.' }, { status: 503 });
     }
     return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
