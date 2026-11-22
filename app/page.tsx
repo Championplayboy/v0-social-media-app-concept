@@ -6,6 +6,7 @@ import { Clapperboard, Music2, Plus } from 'lucide-react';
 import { ReelFeed } from '@/components/reel-feed';
 import { UploadModal } from '@/components/upload-modal';
 import { MusicPlayer } from '@/components/music-player';
+import { OwnerAccess } from '@/components/owner-access';
 import { CommunityFeed, type CommunityPost } from '@/components/community-feed';
 
 export default function Page() {
@@ -48,6 +49,7 @@ export default function Page() {
               <Music2 className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
+          <OwnerAccess />
           <button onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3.5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:px-4">
             <Plus className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Create post</span><span className="sm:hidden">Post</span>
           </button>

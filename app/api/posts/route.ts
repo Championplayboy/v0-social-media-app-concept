@@ -1,10 +1,12 @@
 import { experimental_generateVideo as generateVideo } from 'ai';
 import { NextRequest, NextResponse } from 'next/server';
-import { desc } from 'drizzle-orm';
+import { desc, eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { auth } from '@/lib/auth';
 import { db } from '@/lib/db/index';
-import { posts } from '@/lib/db/schema';
+import { postUploadChunks, postUploadSessions, posts } from '@/lib/db/schema';
+import { isOwnerEmail } from '@/lib/owner';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -45,6 +47,14 @@ export async function GET(request: NextRequest) {
   const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 50) : 24;
   const offset = Number.isFinite(parsedOffset) ? Math.max(parsedOffset, 0) : 0;
 
+  let isOwner = false;
+  try {
+    const session = await auth.api.getSession({ headers: request.headers });
+    isOwner = isOwnerEmail(session?.user.email);
+  } catch (error) {
+    console.error('Owner session lookup failed:', error instanceof Error ? error.message : 'Unknown error');
+  }
+
   try {
     const results = await db.select({
       id: posts.id,
@@ -60,10 +70,47 @@ export async function GET(request: NextRequest) {
         ? `/api/posts/${post.id}/media`
         : post.storageUrl,
     }));
-    return NextResponse.json({ posts: feedPosts, hasMore: results.length === limit });
+    return NextResponse.json({ posts: feedPosts, hasMore: results.length === limit, isOwner });
   } catch (error) {
     console.error('Posts query failed:', error);
     return NextResponse.json({ error: 'Could not load posts.' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!isOwnerEmail(session?.user.email)) {
+    return NextResponse.json({ error: 'Only the owner can remove community videos.' }, { status: 403 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const parsed = z.object({ id: z.string().uuid() }).safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Choose a valid video to remove.' }, { status: 400 });
+  }
+
+  try {
+    const deleted = await db.transaction(async (tx) => {
+      const [post] = await tx.select({ id: posts.id }).from(posts).where(eq(posts.id, parsed.data.id)).limit(1);
+      if (!post) return false;
+
+      const uploadSessions = await tx.select({ id: postUploadSessions.id })
+        .from(postUploadSessions)
+        .where(eq(postUploadSessions.completedPostId, post.id));
+      if (uploadSessions.length) {
+        const uploadIds = uploadSessions.map((upload) => upload.id);
+        await tx.delete(postUploadChunks).where(inArray(postUploadChunks.uploadId, uploadIds));
+        await tx.delete(postUploadSessions).where(inArray(postUploadSessions.id, uploadIds));
+      }
+      await tx.delete(posts).where(eq(posts.id, post.id));
+      return true;
+    });
+
+    if (!deleted) return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
+    return NextResponse.json({ deleted: true });
+  } catch (error) {
+    console.error('Owner video takedown failed:', error instanceof Error ? error.message : 'Unknown error');
+    return NextResponse.json({ error: 'Could not remove the video. Please try again.' }, { status: 503 });
   }
 }
 

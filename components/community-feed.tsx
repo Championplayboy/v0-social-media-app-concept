@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import Image from 'next/image';
 import useSWRInfinite from 'swr/infinite';
-import { ImagePlus, LoaderCircle, Play } from 'lucide-react';
+import { ImagePlus, LoaderCircle, Play, Trash2 } from 'lucide-react';
 
 export interface CommunityPost {
   id: string;
@@ -13,7 +14,7 @@ export interface CommunityPost {
   createdAt: string;
 }
 
-async function fetchPosts(url: string): Promise<{ posts: CommunityPost[]; hasMore: boolean }> {
+async function fetchPosts(url: string): Promise<{ posts: CommunityPost[]; hasMore: boolean; isOwner: boolean }> {
   const response = await fetch(url);
   if (!response.ok) throw new Error('Could not load posts.');
   return response.json();
@@ -24,7 +25,7 @@ interface CommunityFeedProps {
 }
 
 export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
-  const { data, error, isLoading, isValidating, size, setSize } = useSWRInfinite(
+  const { data, error, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite(
     (pageIndex, previousPage) => {
       if (previousPage && !previousPage.hasMore) return null;
       return `/api/posts?limit=12&offset=${pageIndex * 12}`;
@@ -34,6 +35,30 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
   );
   const posts = data?.flatMap((page) => page.posts) ?? [];
   const hasMore = data?.at(-1)?.hasMore ?? false;
+  const isOwner = data?.[0]?.isOwner ?? false;
+  const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function handleDeletePost(post: CommunityPost) {
+    if (!window.confirm(`Remove the video posted by ${post.displayName}? This cannot be undone.`)) return;
+
+    setDeletingPostId(post.id);
+    setDeleteError(null);
+    try {
+      const response = await fetch('/api/posts', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: post.id }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error ?? 'Could not remove this video.');
+      await mutate();
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Could not remove this video.');
+    } finally {
+      setDeletingPostId(null);
+    }
+  }
 
   return (
     <main className="h-full overflow-y-auto bg-[#f6f7f5] text-zinc-950">
@@ -57,6 +82,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
           </div>
         )}
         {error && <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">{error.message}</p>}
+        {deleteError && <p role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{deleteError}</p>}
         {!isLoading && !error && posts.length === 0 && (
           <div className="rounded-3xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800">
@@ -78,7 +104,21 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
                     {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(post.createdAt))}
                   </time>
                 </div>
-                {post.contentType === 'video' && <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700"><Play className="h-3 w-3 fill-current" aria-hidden="true" /> Video</span>}
+                <div className="flex items-center gap-2">
+                  {post.contentType === 'video' && <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700"><Play className="h-3 w-3 fill-current" aria-hidden="true" /> Video</span>}
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDeletePost(post)}
+                      disabled={deletingPostId === post.id}
+                      aria-label={`Remove video posted by ${post.displayName}`}
+                      title="Remove this video"
+                      className="inline-flex size-9 items-center justify-center rounded-full border border-red-200 bg-white text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:opacity-50"
+                    >
+                      {deletingPostId === post.id ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Trash2 className="size-4" aria-hidden="true" />}
+                    </button>
+                  )}
+                </div>
               </header>
               <div className="relative flex max-h-[70vh] min-h-48 items-center justify-center bg-zinc-100">
                 {post.contentType === 'image' ? (

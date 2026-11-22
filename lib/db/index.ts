@@ -4,7 +4,7 @@ import * as schema from './schema';
 
 const globalForDatabase = globalThis as typeof globalThis & { postgresPool?: Pool };
 
-const pool = globalForDatabase.postgresPool ?? new Pool({
+export const pool = globalForDatabase.postgresPool ?? new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 5,
   idleTimeoutMillis: 20_000,
