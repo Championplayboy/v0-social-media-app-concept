@@ -25,8 +25,8 @@ export function OwnerAccess() {
 
   if (!session?.isOwner) {
     return (
-      <Link href="/owner/login" className="rounded-full border border-white/25 bg-black/65 px-3 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black">
-        Owner
+      <Link href="/owner/login" className="rounded-full border border-emerald-500/50 bg-black/65 px-3 py-2.5 text-xs font-semibold text-emerald-400 backdrop-blur-md transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black">
+        Tribalcheif BTP
       </Link>
     );
   }
