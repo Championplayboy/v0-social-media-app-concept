@@ -19,6 +19,23 @@ const PLAYLIST = [
   { id: '9', title: "I'm Not Going To Marry", artist: 'Unknown', url: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/I%27m%20not%20going%20to%20marry_83-Dp5esZjrpbi6ahQGoMlwrairYYv2RQ.mp3" },
   { id: '10', title: 'VIP Big Delph', artist: 'The Chop Doctors', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/thechopdoctors_vipbigdelph-gZ6nFki318y4JlU5rXiZ3sT4ypg8KR.mp3' },
   { id: '11', title: 'Recorder Mix 2', artist: 'Unknown', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/XRecorder_Edited_09092024_033253_093227-japJHChFAvSWu3pGw0MrCcxEwokZI7.mp3' },
+  { id: '12', title: 'Looks Like a Job For...', artist: 'Big Daddy Kane', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/01-Big_Daddy_Kane_-_Looks_Like_A_Job_For..._%28mp3.pm%29-2eO0B7gtIvHcQ1M8NsjqcOsrBrURxz.mp3' },
+  { id: '13', title: 'Jabba the Hutt Laugh', artist: 'Sound Effect', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/8d82b5_Jabba_The_Hutt_Laugh_Sound_Effect-SwPSyH4KbBnY5aVg0Wju1bUC8fSzz6.mp3' },
+  { id: '14', title: 'Pacman Extra Life', artist: 'Sound Effect', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/8d82b5_Pacman_Extra_Live_Sound_Effect-NmMJWffGOk6CeTZaW4SpgUGFUXb0Vs.mp3' },
+  { id: '15', title: 'Fahhhhhhhhhhhhhh', artist: 'Sound Effect', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/fahhhhhhhhhhhhhh-6ZAaMUXP5paFzzyoB1mh32BqPgJOw5.mp3' },
+  { id: '16', title: 'Watermelon Sugar', artist: 'Harry Styles', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Harry_Styles_-_Watermelon_Sugar_%28mp3.pm%29-E0H3QFwpQFEPDaQ0MhHZcE5ujr8CSl.mp3' },
+  { id: '17', title: 'Travis Scott Type Beat', artist: 'Instrumental Hip Hop Beat', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Instrumental_Hip_Hop_Beats_Gang_Trap_House_Mafia_Hip_Hop_Type_Beat_-_Travis_Scott_Type_Beat_Chil_%28mp3.pm%29-sasfVxYnXso8QI7vVUDNG66edo6cKD.mp3' },
+  { id: '18', title: 'A$AP Rocky Type Beat', artist: 'Instrumental Rap / Trap Beat', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Instrumental_Rap_Hip_Hop_Trap_House_Mafia_Hip_Hop_Type_Beat_-_ASAP_Rocky_Type_Beat_%28mp3.pm%29-4n8wDG8SBmnN0RcpuYAl9IySkiGiiC.mp3' },
+  { id: '19', title: 'MUTT REMIX (feat. Freddie Gibbs)', artist: 'Leon Thomas', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Leon_Thomas_-_MUTT_REMIX_Feat._Freddie_Gibbs_%28mp3.pm%29-AeAsXYqtOivNAfvSYANxwfs1grFKKx.mp3' },
+  { id: '20', title: 'Doin’ It', artist: 'LL Cool J', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Li_cool_j_-_Doin_it_%28mp3.pm%29-DYC2bT6qepr6JuF0pmylFLvEOepM8d.mp3' },
+  { id: '21', title: 'Back Seat of My Jeep', artist: 'LL Cool J', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/LL_Cool_J_-_Back_Seat_Of_My_Jeep_Hip-Hop_1993_%28mp3.pm%29-vmMf7Q0ddX4tpFWNvTDlTlBMHK5aZV.mp3' },
+  { id: '22', title: 'Pretty Wings', artist: 'Maxwell', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Maxwel_-_Pretty_Wings_%28mp3.pm%29-anDk6wN8dw7kBLrhAYtZLBPr6vRBan.mp3' },
+  { id: '23', title: 'Another Day in Paradise', artist: 'Phil Collins', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Phil-Collins-Another-Day-In-Paradise-mr4DmkTCpDF4YHs0dz9WvjrSh7eRuW.mp3' },
+  { id: '24', title: 'Hip Hop Beat 484204', artist: 'playstarz_music', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/playstarz_music-hip-hop-beat-beats-music-484204-r5XiNMC4egGysuEeqbAxxq8wpcOIcL.mp3' },
+  { id: '25', title: 'Pink Cashmere', artist: 'Prince', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Prince_-_Pink_Cashmere_%28mp3.pm%29-1QgO3bAgNeN957Nmz22ZDX168aYmVJ.mp3' },
+  { id: '26', title: 'Right Back Here in My Arms', artist: 'Prince', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Prince_-_Right_Back_Here_In_My_Arms_%28mp3.pm%29-lzRhg222vIjvtU28uJUxMECHNX8OqC.mp3' },
+  { id: '27', title: 'Rock Star', artist: 'R. Kelly feat. Ludacris & Kid Rock', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/R._Kelly_feat._Ludacris_Kid_Rock_-_Rock_Star_%28mp3.pm%29-NCe4zgTJBe8rhUeIrKeHQT2EoHSpOR.mp3' },
+  { id: '28', title: 'Sex Planet', artist: 'R. Kelly', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/R.KELLY_-_Sex_planet_%28mp3.pm%29-wIYGaSBI8ggVlAx91cSj1LrU6Q6qk9.mp3' },
 ];
 
 const MATCH_BGM_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/10%20-%20Match%20BGM-Wa8HdFHGb98j2E7eRlGy3Z64M3mhL3.mp3';
@@ -173,7 +190,7 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
                 <button onClick={nextTrack} className="text-white/70 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors">
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M16 18h2V6h-2zm-11-7 8.5-6v12z"/></svg>
                 </button>
-                <button onClick={() => setIsTinyMode(false)} className="text-white/50 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors ml-1">
+                <button onClick={() => setIsTinyMode(false)} aria-label="Expand music player" className="text-white/50 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors ml-1">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5-5-5m5 5v-4m0 4h-4"/>
                   </svg>
@@ -218,7 +235,7 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
       <div className="flex items-center justify-between px-6 pb-4">
         <h3 className="text-white text-lg font-bold">Music Player</h3>
         <div className="flex gap-1">
-          <button onClick={() => setIsTinyMode(true)} className="text-white/50 hover:text-white p-2 rounded-xl hover:bg-white/10 transition-colors" title="Tiny mode">
+          <button onClick={() => setIsTinyMode(true)} aria-label="Switch to tiny mode" className="text-white/50 hover:text-white p-2 rounded-xl hover:bg-white/10 transition-colors" title="Tiny mode">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4"/>
             </svg>
