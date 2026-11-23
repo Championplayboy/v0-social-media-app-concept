@@ -24,6 +24,24 @@ const INTRO_IMAGES = [
   'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific__img20260427193718__54868-NiXpkZSsUNTjoCXDb4i4qhylh4SzSR.jpg',
   'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific__upload-reference__74885-6kErDWWWlBaoFLEivgdLdUHLjA9v1P.jpeg',
   'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261016_212659-7B94nE7dlKtfzBsr2zh4pvPDZmEAnU.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260425_023241-t1IXgrqJGIR0kQ9xb5xV316AgAKKn7.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific_img20261028235842_LwDOp6AswO-KokNRCGf7BLsdzVMq7XAxNy3NhnvCD.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific_img20261028151048_Sy85Gm9Ub8-rEPVyALGZubJCT3fC5YFbXD0zcFsGb.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific_img20261024232555_Xmwaqe8Bfo-b1b6IqAjx8ULvG0WCXrTACbvL9qjyy.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261110_021335-bS2FtOFLF50xqbFShjpiS1Gj5OH4MH.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261109_202938-o4DyXNru0gb1tanQXh8Pw5dSFvhNS1.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261111_183904-NbXeqJEMFDPtiHQrT7fkrvQgHqiySd.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261111_182817-d53ZEFTyDCL5tWPUruV2d3KWKN3JZw.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261111_190218-K0PyaPWBDZav4yCWYMlkYWmsfpovOu.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific__him-and-her-togetherside-by-side__69011-BW6TVyDNeqqMGH4ZRLhprFuXTILqeu.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261017_153859-c1ZCtyQ2XkwodzlzW0QZPyRQKSBsnx.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_d927aaf9-3964-4320-8c42-4cb6146a2847-CocIaFnNg1tYkHs0Z2g1KCFV8jqouo.webp',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/be3471fc-a5c9-4557-b251-d8fb2e687631_medium-ClyvPpbjLzty3Sqbw0esnzkPAr7BT2.webp',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261115_005730-LbWmENbPoISdEEf1b8xmAJETMgsy4y.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Mythlok-Citlalatonac-New_-qHlCySCDGgxf70k8ttBGUtDxa0jhFF.png',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261108_020148-17nXh0xptiBH93QmfyRe3mHdHFZsum.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_d6d4aa8f-e37f-4a5b-b96d-60d850748d71-LE56TNpvD7vKAXMSVMb4BWoKQrQXHi.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261111_180459-5KD9tqAsWLjlnf2awHq88dDKlFxNA3.jpg',
 ];
 
 const AUDIO_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/the_floaters_-_float_on_-_j-vtg0Dnxx3zeUNkxi7uGWO2VT8lEEba.mp3';
@@ -88,14 +106,7 @@ export function WelcomeFlow() {
       document.getElementById('welcome-title')?.classList.add('opacity-0');
     }, 5000);
     const slideInterval = window.setInterval(() => {
-      setImageIndex((current) => {
-        if (current >= INTRO_IMAGES.length - 1) {
-          window.clearInterval(slideInterval);
-          window.setTimeout(finishIntro, 5000);
-          return current;
-        }
-        return current + 1;
-      });
+      setImageIndex((current) => (current + 1) % INTRO_IMAGES.length);
     }, 5000);
     return () => {
       window.clearTimeout(titleTimeout);
@@ -115,7 +126,7 @@ export function WelcomeFlow() {
         <h1 className="max-w-4xl text-3xl font-black leading-tight tracking-tight text-white drop-shadow-[0_3px_20px_rgba(0,0,0,0.9)] sm:text-5xl md:text-7xl">Welcome to Championbandwagon social media</h1>
       </div>
       <button onClick={finishIntro} className="absolute right-3 top-3 z-10 rounded-full border border-white/50 bg-black/50 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-5 sm:top-5" aria-label="Skip intro and view payment instructions">Skip intro</button>
-      <audio ref={audioRef} src={AUDIO_URL} preload="auto" loop />
+      <audio ref={audioRef} src={AUDIO_URL} preload="auto" onEnded={finishIntro} />
     </main>
   );
 }
