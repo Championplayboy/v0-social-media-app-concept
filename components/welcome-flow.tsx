@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import useSWR from 'swr';
 
 const INTRO_IMAGES = [
   'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260915_021456-xyBxl2bOUYnvvgzCzbb1d7bcbCjCd0.jpg',
@@ -66,6 +67,12 @@ const INTRO_IMAGES = [
 const AUDIO_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/the_floaters_-_float_on_-_j-vtg0Dnxx3zeUNkxi7uGWO2VT8lEEba.mp3';
 const BILL_IMAGE_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20251025_043548-eKTLbmBfO3tDeHsA9prNy77APXVQJS.jpg';
 
+async function fetchOwnerSession(url: string): Promise<{ isOwner: boolean }> {
+  const response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) throw new Error('Could not check owner access.');
+  return response.json();
+}
+
 function PaymentInstructions() {
   useEffect(() => {
     if (!('speechSynthesis' in window)) return;
@@ -105,6 +112,9 @@ function PaymentInstructions() {
 }
 
 export function WelcomeFlow() {
+  const { data: ownerSession, isLoading: isCheckingOwnerSession } = useSWR('/api/owner/session', fetchOwnerSession, {
+    revalidateOnFocus: false,
+  });
   const [stage, setStage] = useState<'intro' | 'payment'>('intro');
   const [imageIndex, setImageIndex] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -132,6 +142,12 @@ export function WelcomeFlow() {
       window.clearInterval(slideInterval);
     };
   }, [finishIntro, stage]);
+
+  if (isCheckingOwnerSession) {
+    return <div className="fixed inset-0 z-[60] bg-black" aria-hidden="true" />;
+  }
+
+  if (ownerSession?.isOwner) return null;
 
   if (stage === 'payment') {
     return <PaymentInstructions />;
