@@ -4,27 +4,25 @@ import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const INTRO_IMAGES = [
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260524_080400-YZFSb6FmTTtIPdMSOW30bImTR7ZEM8.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_a2e92cf4-bba5-4fa0-b4ed-09deb7b1a1fb-UxhcPyQYwiRqyzdxxHXqeDEWNGpkcD.webp',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_0fbf0777-4502-4424-b5ac-d411f6322756-mJzHi0PvwPwJ9tL38rnduUFI6K797q.webp',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/freepik__the-style-is-candid-image-photography-with-natural__96786_1744364354-G3zkjeElbkaS4QfKvh1YRabGhqKYAR.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_dd9183b3-d55f-415d-9dd2-f53dd723eec4-WEz1U5NBanCpP0Qn800Sjd2xfai6Hm.webp',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_d6d4aa8f-e37f-4a5b-b96d-60d850748d71-qcL2BNrrIVtP91LkG90gr2Dn0V0720.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/tribalcheif_bfp__by_jermaineraines_dmpwzw6-fullview-K1JKwUlLL71DmsbSEpnPFCNNRmiZMz.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/aeef4e2f683afe3459f799a91e8574f9-7GS68M5rBc9f0zqkSZXVqV4r8fZU3e.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/freepik__the-style-is-candid-image-photography-with-natural__96785_1744364353-vBe6qWrG51qcasAfLLWEeBin8SAHTT.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/tribalcheif_jermaine__by_jermaineraines_dmi6o08-375w-YBrwr5alNnu6G8cHDiwJwNV1Lu5wtf.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/tribalcheif_body__by_jermaineraines_dmmqg0o-375w-HcaoWRgIpKen8uT7sL4YzNVny0Ccsr.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260922_014956-cffJ8nbwiHVookBZWXgvVLXdahlUIe.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/HE1tRkjbQAAgkx5-95jRq6Q9XTP29wdB1m5jBHHXSbiBqf.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261102_001318-hr6GNl5ZUf39ctORHgyUb6TsaQKWRW.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/GPtZ0x2acAAY1cE-24TVC85F5EAT3mYtSW7onzcNU06Ybz.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260924_031604-81Pc1vHsCYs8weJGCrr7nrwctSZdFE.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/untitled_by_girlspark_dk0iphh-414w-m3YQnC0SXgnFKFfFU12rOEeeI9mbUA.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/dk1go9s-25c85078-8ed9-42b5-8073-ea3718c985b6%20%281%29-E9NGkUTuHPOlGMAWjDXrAIkTPyoDbM.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/unifiedchampion-of-bigo-tangolive-bfp-champion-v0-mcldn0j9hf7f1%20%284%29-EtvfTBI7GDjThC7vWugIBs4GwHdxeC.png',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260915_193949-CoPVcBzxcMkCmVekDXoEimlvXth2fo.jpg',
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260825_020848-CViM9sjnfNkCMNtlkoEaC3DXpQSV0o.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260915_021456-xyBxl2bOUYnvvgzCzbb1d7bcbCjCd0.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260920_131225-KB2JJRaXex8MAblEWWnnEUhOrC8uGx.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260919_212226-BRQ0duJgCyig0GSVxejSIm0aqYcGEV.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260924_025731-qMkDEwPn36MWb8AauyqDdR0RZI6b9z.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific_btp-championship-belt-big_iGdG7ed3uK-QtwRg62bm09XzGjHn51JgUs5aMoZtq.png',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260926_023622-nnHtwaBLp2ZdQCU6gMk6NE5mns8sSB.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260919_230321-qLQpG7qAmd52t1vyfpRlWzzVRtVyUT.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261024_235416-K3JkFtN71FjbrHTyX46576nY5OIXTI.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260919_230552-JSDYy2vbr8T18wKahw64gwnLuAix6R.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific_magnificimg20260906061325_1l6Sfvxr4r-44GIpO99AeRQl6rypEAatVFWeGl8eV.jpeg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261101_133527-GMT5zafRRuN7SrEQwTKXI9FX2jwMtH.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261101_133541-ZqbYcgQyTiAgB7jhZHtdnJWSZeDMIc.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific__these-2-together-side-by-side-watching-planet-eart__82226-yBcajiRTuNDNGwdwixIDt5XhKs2U9I.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Screenshot_20261011-203233-KWLeISCKeFFgWRUsz2HxtsdTI76LJg.png',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Screenshot_20261011-203226-cCIov8mpSDC7QM3EBGH8zZETz5kgc9.png',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261016_212159-gvj4WrPxFr804k91UmpQHZDxv6zZ5C.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific__img20260427193718__54868-NiXpkZSsUNTjoCXDb4i4qhylh4SzSR.jpg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/magnific__upload-reference__74885-6kErDWWWlBaoFLEivgdLdUHLjA9v1P.jpeg',
+  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261016_212659-7B94nE7dlKtfzBsr2zh4pvPDZmEAnU.jpg',
 ];
 
 const AUDIO_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/the_floaters_-_float_on_-_j-vtg0Dnxx3zeUNkxi7uGWO2VT8lEEba.mp3';
@@ -91,8 +89,7 @@ export function WelcomeFlow() {
       <div id="welcome-title" className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center transition-opacity duration-1000">
         <h1 className="max-w-4xl text-3xl font-black leading-tight tracking-tight text-white drop-shadow-[0_3px_20px_rgba(0,0,0,0.9)] sm:text-5xl md:text-7xl">Welcome to Championbandwagon social media</h1>
       </div>
-      <button onClick={finishIntro} className="absolute left-3 top-3 z-10 rounded-full border border-white/50 bg-black/50 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:left-5 sm:top-5" aria-label="Skip intro and view payment instructions">Skip intro</button>
-      <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center px-4 pb-4 text-xs text-white/80" aria-live="polite">{imageIndex + 1} / {INTRO_IMAGES.length}</div>
+      <button onClick={finishIntro} className="absolute right-3 top-3 z-10 rounded-full border border-white/50 bg-black/50 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-5 sm:top-5" aria-label="Skip intro and view payment instructions">Skip intro</button>
       <audio ref={audioRef} src={AUDIO_URL} preload="auto" loop />
     </main>
   );
