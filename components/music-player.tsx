@@ -38,8 +38,6 @@ const PLAYLIST = [
   { id: '28', title: 'Sex Planet', artist: 'R. Kelly', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/R.KELLY_-_Sex_planet_%28mp3.pm%29-wIYGaSBI8ggVlAx91cSj1LrU6Q6qk9.mp3' },
 ];
 
-const MATCH_BGM_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/10%20-%20Match%20BGM-Wa8HdFHGb98j2E7eRlGy3Z64M3mhL3.mp3';
-
 export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -381,5 +379,3 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   );
 }
 
-// Export the Match BGM URL and volume for the reel feed
-export const MATCH_BGM = { url: MATCH_BGM_URL, volume: 0.5 };

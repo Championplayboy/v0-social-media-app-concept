@@ -10,8 +10,6 @@ interface Post {
   uploaded_at: string;
 }
 
-const MATCH_BGM_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/10%20-%20Match%20BGM-Wa8HdFHGb98j2E7eRlGy3Z64M3mhL3.mp3';
-
 const SAMPLE_POSTS: Post[] = [
   { id: '1', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_a2e92cf4-bba5-4fa0-b4ed-09deb7b1a1fb-UxhcPyQYwiRqyzdxxHXqeDEWNGpkcD.webp', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '2', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_0fbf0777-4502-4424-b5ac-d411f6322756-mJzHi0PvwPwJ9tL38rnduUFI6K797q.webp', content_type: 'image', uploaded_at: new Date().toISOString() },
@@ -48,8 +46,6 @@ export function ReelFeed({ onAddPost }: ReelFeedProps) {
   const [slideshowProgress, setSlideshowProgress] = useState(0);
   const feedRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
-  const bgmRef = useRef<HTMLAudioElement | null>(null);
-  const lastBgmTrigger = useRef(-1);
   const slideshowTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const progressTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -68,19 +64,6 @@ export function ReelFeed({ onAddPost }: ReelFeedProps) {
       });
     }
   }, [onAddPost]);
-
-  // Play Match BGM every 10 reels
-  useEffect(() => {
-    const trigger = Math.floor(currentIndex / 10);
-    if (currentIndex > 0 && currentIndex % 10 === 0 && trigger !== lastBgmTrigger.current) {
-      lastBgmTrigger.current = trigger;
-      if (bgmRef.current) {
-        bgmRef.current.currentTime = 0;
-        bgmRef.current.volume = 0.5;
-        bgmRef.current.play().catch(() => {});
-      }
-    }
-  }, [currentIndex]);
 
   // Slideshow logic
   useEffect(() => {
@@ -143,9 +126,6 @@ export function ReelFeed({ onAddPost }: ReelFeedProps) {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Hidden Match BGM audio */}
-      <audio ref={bgmRef} src={MATCH_BGM_URL} preload="auto" />
-
       <div className="relative h-full w-full flex items-center justify-center bg-black">
         {currentPost.content_type === 'image' ? (
           <Image
