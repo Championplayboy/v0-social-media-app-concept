@@ -32,8 +32,7 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Drag state
-  const panelRef = useRef<HTMLDivElement>(null);
-  const dragState = useRef({ dragging: false, startX: 0, startY: 0, posX: 0, posY: 0 });
+  const dragState = useRef({ dragging: false, startX: 0, startY: 0 });
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const posRef = useRef({ x: 0, y: 0 });
 
@@ -67,49 +66,27 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
     }
   }, [currentTrackIndex]);
 
-  // Touch drag handlers for tiny mode pill
-  const onDragStart = useCallback((clientX: number, clientY: number) => {
-    const panel = panelRef.current;
-    if (!panel) return;
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
     dragState.current.dragging = true;
-    dragState.current.startX = clientX - posRef.current.x;
-    dragState.current.startY = clientY - posRef.current.y;
-  }, []);
-
-  const onDragMove = useCallback((clientX: number, clientY: number) => {
-    if (!dragState.current.dragging) return;
-    const newX = clientX - dragState.current.startX;
-    const newY = clientY - dragState.current.startY;
-    posRef.current = { x: newX, y: newY };
-    setPos({ x: newX, y: newY });
-  }, []);
-
-  const onDragEnd = useCallback(() => {
-    dragState.current.dragging = false;
-  }, []);
-
-  // Mouse events
-  const onMouseDown = (e: React.MouseEvent) => { e.preventDefault(); onDragStart(e.clientX, e.clientY); };
-  useEffect(() => {
-    const move = (e: MouseEvent) => onDragMove(e.clientX, e.clientY);
-    const up = () => onDragEnd();
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', up);
-    return () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
-  }, [onDragMove, onDragEnd]);
-
-  // Touch events
-  const onTouchStart = (e: React.TouchEvent) => {
-    e.stopPropagation();
-    onDragStart(e.touches[0].clientX, e.touches[0].clientY);
+    dragState.current.startX = event.clientX - posRef.current.x;
+    dragState.current.startY = event.clientY - posRef.current.y;
+    event.currentTarget.setPointerCapture(event.pointerId);
   };
-  useEffect(() => {
-    const move = (e: TouchEvent) => { if (dragState.current.dragging) { e.preventDefault(); onDragMove(e.touches[0].clientX, e.touches[0].clientY); }};
-    const end = () => onDragEnd();
-    window.addEventListener('touchmove', move, { passive: false });
-    window.addEventListener('touchend', end);
-    return () => { window.removeEventListener('touchmove', move); window.removeEventListener('touchend', end); };
-  }, [onDragMove, onDragEnd]);
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragState.current.dragging) return;
+    const nextPosition = {
+      x: event.clientX - dragState.current.startX,
+      y: event.clientY - dragState.current.startY,
+    };
+    posRef.current = nextPosition;
+    setPos(nextPosition);
+  };
+
+  const onPointerEnd = () => {
+    dragState.current.dragging = false;
+  };
 
   const togglePlay = () => {
     if (!audioRef.current) return;
@@ -141,17 +118,18 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   if (isTinyMode) {
     return (
       <div
-        ref={panelRef}
         className="fixed z-50 select-none"
-        style={{ bottom: `${16 - pos.y}px`, right: `${16 - pos.x}px`, transform: 'none', touchAction: 'none' }}
+        style={{ bottom: '16px', right: '16px', transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
       >
         <audio ref={audioRef} src={currentTrack.url} preload="auto" />
 
         {/* Drag handle bar */}
         <div
-          className="flex justify-center pb-1 cursor-grab active:cursor-grabbing"
-          onMouseDown={onMouseDown}
-          onTouchStart={onTouchStart}
+          className="flex justify-center pb-1 cursor-grab touch-none active:cursor-grabbing"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
         >
           <div className="w-10 h-1.5 bg-white/30 rounded-full" />
         </div>
@@ -209,11 +187,20 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
 
   // ---- FULL MODE ----
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-black/95 backdrop-blur-xl border-t border-white/10 z-50 rounded-t-3xl max-h-[82vh] overflow-y-auto">
+    <div
+      className="fixed bottom-0 left-0 right-0 bg-black/95 backdrop-blur-xl border-t border-white/10 z-50 rounded-t-3xl max-h-[82vh] overflow-y-auto"
+      style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
+    >
       <audio ref={audioRef} src={currentTrack.url} preload="auto" />
 
       {/* Drag handle */}
-      <div className="flex justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing" onMouseDown={onMouseDown} onTouchStart={onTouchStart}>
+      <div
+        className="flex justify-center pt-3 pb-1 cursor-grab touch-none active:cursor-grabbing"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+      >
         <div className="w-12 h-1.5 bg-white/25 rounded-full" />
       </div>
 
