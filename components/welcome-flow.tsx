@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const INTRO_IMAGES = [
@@ -26,6 +27,45 @@ const INTRO_IMAGES = [
 ];
 
 const AUDIO_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/the_floaters_-_float_on_-_j-vtg0Dnxx3zeUNkxi7uGWO2VT8lEEba.mp3';
+const BILL_IMAGE_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20251025_043548-eKTLbmBfO3tDeHsA9prNy77APXVQJS.jpg';
+
+function PaymentInstructions() {
+  useEffect(() => {
+    if (!('speechSynthesis' in window)) return;
+
+    const message = new SpeechSynthesisUtterance(
+      'Green Friday Jeraniushow ofda. Championbandwagon full platform access is a one-time one hundred dollar payment. Send payment with Cash App to Coffeetownburough. Cash App does not provide a verified payment confirmation, so access is not unlocked automatically. Contact the site owner to arrange access.',
+    );
+    message.volume = 1;
+    const voices = window.speechSynthesis.getVoices();
+    message.voice = voices.find((voice) => voice.name.toLowerCase().includes('djhotty2fyre')) ?? null;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(message);
+
+    return () => window.speechSynthesis.cancel();
+  }, []);
+
+  return (
+    <main className="fixed inset-0 z-[60] flex min-h-[100dvh] flex-col overflow-y-auto bg-emerald-700 text-emerald-950">
+      <header className="w-full bg-white px-4 py-4 text-center shadow-sm sm:px-8 sm:py-5">
+        <p className="text-lg font-black leading-tight tracking-tight text-emerald-800 sm:text-2xl">Green💚Friday Jeraniushow🏠ofda🌟✨⭐S</p>
+      </header>
+      <section className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-5 sm:px-7 sm:py-7" aria-labelledby="payment-title">
+        <div className="overflow-hidden rounded-2xl border-4 border-white bg-white shadow-2xl">
+          <Image src={BILL_IMAGE_URL} alt="Illustration of a one hundred dollar bill" width={992} height={480} unoptimized className="h-auto max-h-52 w-full object-contain sm:max-h-64" />
+        </div>
+        <div className="mt-5 rounded-2xl bg-white p-5 shadow-xl sm:p-7">
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-emerald-700">One-time contribution</p>
+          <h1 id="payment-title" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">$100.00 supports the show</h1>
+          <p className="mt-3 text-sm leading-6 text-zinc-700 sm:text-base">A one-time $100 payment supports Green Friday Jeraniushow and provides access to the Championbandwagon platform.</p>
+          <a className="mt-5 flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 text-center text-lg font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2" href="https://cash.app/$Coffeetownburough" target="_blank" rel="noreferrer">Pay $100.00 with Cash App · $Coffeetownburough</a>
+          <p className="mt-4 text-sm leading-6 text-zinc-600">Cash App does not provide this site a verified payment confirmation, so access is not unlocked automatically. Contact the site owner after sending payment to arrange access.</p>
+        </div>
+        <Link href="/owner/login" className="mt-auto inline-flex min-h-11 items-center justify-center self-center rounded-lg border border-white/60 bg-white px-5 py-2.5 text-sm font-bold text-emerald-800 shadow-sm transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-700">Owner PIN login</Link>
+      </section>
+    </main>
+  );
+}
 
 export function WelcomeFlow() {
   const [stage, setStage] = useState<'intro' | 'payment'>('intro');
@@ -64,22 +104,7 @@ export function WelcomeFlow() {
   }, [finishIntro, stage]);
 
   if (stage === 'payment') {
-    return (
-      <main className="fixed inset-0 z-[60] flex min-h-[100dvh] items-center justify-center overflow-y-auto bg-[#f6f4ef] px-5 py-10 text-zinc-900">
-        <section className="w-full max-w-lg rounded-3xl border border-zinc-200 bg-white p-7 shadow-xl sm:p-10" aria-labelledby="payment-title">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-800">Championbandwagon</p>
-          <h1 id="payment-title" className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Unlock full platform access</h1>
-          <p className="mt-3 text-zinc-600">One-time access fee</p>
-          <p className="mt-1 text-5xl font-bold tracking-tight">$100.00</p>
-          <div className="mt-8 rounded-2xl bg-zinc-50 p-5">
-            <p className="text-sm font-medium text-zinc-500">Send payment with Cash App</p>
-            <a className="mt-2 inline-flex text-2xl font-bold text-emerald-800 underline decoration-emerald-300 underline-offset-4" href="https://cash.app/$Coffeetownburough" target="_blank" rel="noreferrer">$Coffeetownburough</a>
-            <p className="mt-3 text-sm leading-6 text-zinc-600">Use the Cash App link to send the one-time payment. Cash App does not send this site a verified payment confirmation, so access is not unlocked automatically. Contact the site owner after payment to arrange access.</p>
-          </div>
-          <p className="mt-6 text-xs leading-5 text-zinc-500">This page provides payment instructions only. Do not send payment details or account credentials through this site.</p>
-        </section>
-      </main>
-    );
+    return <PaymentInstructions />;
   }
 
   return (
