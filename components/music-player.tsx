@@ -43,7 +43,7 @@ const MATCH_BGM_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1
 export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isTinyMode, setIsTinyMode] = useState(false);
+  const [playerMode, setPlayerMode] = useState<'full' | 'small' | 'tiny'>('full');
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -145,7 +145,52 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   if (!isVisible) return null;
 
   // ---- TINY MODE ----
-  if (isTinyMode) {
+  if (playerMode === 'tiny') {
+    return (
+      <>
+        <audio ref={audioRef} src={currentTrack.url} preload="auto" />
+        <div
+          className="fixed bottom-4 right-4 z-50 w-52 select-none"
+          style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
+        >
+          <div
+            className="flex min-h-14 items-center gap-2 rounded-2xl border border-white/20 bg-black/95 px-3 py-2 text-white shadow-2xl backdrop-blur-xl cursor-grab touch-none active:cursor-grabbing"
+            onPointerDown={onPointerDown}
+          >
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-600">
+              <svg className="size-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+              </svg>
+            </div>
+            <p className="min-w-0 flex-1 truncate text-xs font-semibold">{currentTrack.title}</p>
+            <button
+              onClick={togglePlay}
+              aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
+              className="shrink-0 rounded-full bg-blue-600 p-2 text-white"
+            >
+              {isPlaying ? (
+                <svg className="size-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" /></svg>
+              ) : (
+                <svg className="size-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              )}
+            </button>
+            <button
+              onClick={() => setPlayerMode('small')}
+              aria-label="Expand to small player"
+              className="shrink-0 rounded-lg p-1 text-white/70 hover:bg-white/10 hover:text-white"
+            >
+              <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v14m-7-7h14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // ---- SMALL MODE ----
+  if (playerMode === 'small') {
     return (
       <div
         className="fixed z-50 select-none"
@@ -190,9 +235,14 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
                 <button onClick={nextTrack} className="text-white/70 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors">
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M16 18h2V6h-2zm-11-7 8.5-6v12z"/></svg>
                 </button>
-                <button onClick={() => setIsTinyMode(false)} aria-label="Expand music player" className="text-white/50 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors ml-1">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5-5-5m5 5v-4m0 4h-4"/>
+                <button onClick={() => setPlayerMode('tiny')} aria-label="Shrink to tiny mode" title="Tiny mode" className="text-white/50 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h14" />
+                  </svg>
+                </button>
+                <button onClick={() => setPlayerMode('full')} aria-label="Expand to full player" title="Full player" className="text-white/50 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v14m-7-7h14" />
                   </svg>
                 </button>
               </div>
@@ -235,7 +285,7 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
       <div className="flex items-center justify-between px-6 pb-4">
         <h3 className="text-white text-lg font-bold">Music Player</h3>
         <div className="flex gap-1">
-          <button onClick={() => setIsTinyMode(true)} aria-label="Switch to tiny mode" className="text-white/50 hover:text-white p-2 rounded-xl hover:bg-white/10 transition-colors" title="Tiny mode">
+          <button onClick={() => setPlayerMode('small')} aria-label="Shrink to small player" className="text-white/50 hover:text-white p-2 rounded-xl hover:bg-white/10 transition-colors" title="Small player">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4"/>
             </svg>
