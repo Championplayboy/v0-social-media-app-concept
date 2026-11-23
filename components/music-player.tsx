@@ -32,7 +32,7 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Drag state
-  const dragState = useRef({ dragging: false, startX: 0, startY: 0 });
+  const dragState = useRef({ dragging: false, pointerId: -1, startX: 0, startY: 0 });
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const posRef = useRef({ x: 0, y: 0 });
 
@@ -67,26 +67,39 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   }, [currentTrackIndex]);
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.target instanceof Element && event.target.closest('button, input')) return;
     event.preventDefault();
     dragState.current.dragging = true;
+    dragState.current.pointerId = event.pointerId;
     dragState.current.startX = event.clientX - posRef.current.x;
     dragState.current.startY = event.clientY - posRef.current.y;
-    event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragState.current.dragging) return;
-    const nextPosition = {
-      x: event.clientX - dragState.current.startX,
-      y: event.clientY - dragState.current.startY,
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      if (!dragState.current.dragging || event.pointerId !== dragState.current.pointerId) return;
+      event.preventDefault();
+      const nextPosition = {
+        x: event.clientX - dragState.current.startX,
+        y: event.clientY - dragState.current.startY,
+      };
+      posRef.current = nextPosition;
+      setPos(nextPosition);
     };
-    posRef.current = nextPosition;
-    setPos(nextPosition);
-  };
-
-  const onPointerEnd = () => {
-    dragState.current.dragging = false;
-  };
+    const end = (event: PointerEvent) => {
+      if (event.pointerId !== dragState.current.pointerId) return;
+      dragState.current.dragging = false;
+      dragState.current.pointerId = -1;
+    };
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+  }, []);
 
   const togglePlay = () => {
     if (!audioRef.current) return;
@@ -125,17 +138,17 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
 
         {/* Drag handle bar */}
         <div
-          className="flex justify-center pb-1 cursor-grab touch-none active:cursor-grabbing"
+          className="flex h-7 justify-center items-center cursor-grab touch-none active:cursor-grabbing"
           onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerEnd}
-          onPointerCancel={onPointerEnd}
         >
-          <div className="w-10 h-1.5 bg-white/30 rounded-full" />
+          <div className="w-10 h-1.5 rounded-full bg-white/40" />
         </div>
 
         <div className="bg-black/90 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden w-72">
-          <div className="px-4 pt-3 pb-2">
+          <div
+            className="px-4 pt-2 pb-2 cursor-grab touch-none active:cursor-grabbing"
+            onPointerDown={onPointerDown}
+          >
             <div className="flex items-center gap-3">
               {/* Animated music icon */}
               <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -195,11 +208,8 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
 
       {/* Drag handle */}
       <div
-        className="flex justify-center pt-3 pb-1 cursor-grab touch-none active:cursor-grabbing"
+        className="flex h-10 justify-center items-center cursor-grab touch-none active:cursor-grabbing"
         onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerEnd}
-        onPointerCancel={onPointerEnd}
       >
         <div className="w-12 h-1.5 bg-white/25 rounded-full" />
       </div>
