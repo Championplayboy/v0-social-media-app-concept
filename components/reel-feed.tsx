@@ -168,6 +168,7 @@ const SAMPLE_POSTS: Post[] = [
   { id: '151', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/unifiedchampion-of-bigo-tangolive-bfp-champion-v0-mcldn0j9hf7f1%20%284%29-EtvfTBI7GDjThC7vWugIBs4GwHdxeC.png', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '152', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260915_193949-CoPVcBzxcMkCmVekDXoEimlvXth2fo.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
   { id: '153', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260825_020848-CViM9sjnfNkCMNtlkoEaC3DXpQSV0o.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
+  { id: '154', storage_url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/tribalcheif_body__by_jermaineraines_dmi6peb-375w-vl5xKfXGtOqsBbdr1AOKH4V9cUVVGQ.jpg', content_type: 'image', uploaded_at: new Date().toISOString() },
 ];
 
 interface ReelFeedProps {
