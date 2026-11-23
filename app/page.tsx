@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { WelcomeFlow } from '@/components/welcome-flow';
 import { mutate } from 'swr';
 import { Clapperboard, Music2, Plus } from 'lucide-react';
 import { ReelFeed } from '@/components/reel-feed';
@@ -27,6 +28,7 @@ export default function Page() {
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-black">
+      <WelcomeFlow />
       {activeView === 'feed' ? (
         <CommunityFeed onCreatePost={() => setUploadOpen(true)} />
       ) : (
