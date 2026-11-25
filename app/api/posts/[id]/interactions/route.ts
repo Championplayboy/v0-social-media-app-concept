@@ -11,6 +11,7 @@ import {
   setMongoPostReaction,
 } from '@/lib/mongo-store';
 import { VISITOR_SESSION_COOKIE, VISITOR_SESSION_MAX_AGE_SECONDS, getOrCreateVisitorSession } from '@/lib/visitor-session';
+import { getCommunityAccess } from '@/lib/community-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -54,6 +55,9 @@ async function postExists(id: string) {
 }
 
 export async function GET(request: NextRequest, context: RouteContext) {
+  if (!getCommunityAccess(request.cookies).isAuthorized) {
+    return NextResponse.json({ error: 'Membership login is required to view post interactions.' }, { status: 401 });
+  }
   const { id } = await context.params;
   if (!postIdSchema.safeParse(id).success) {
     return NextResponse.json({ error: 'This post could not be found.' }, { status: 404 });
@@ -78,6 +82,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
+  if (!getCommunityAccess(request.cookies).isAuthorized) {
+    return NextResponse.json({ error: 'Membership login is required to interact with posts.' }, { status: 401 });
+  }
   const origin = request.headers.get('origin');
   const requestHost = request.headers.get('x-forwarded-host')?.split(',')[0].trim()
     || request.headers.get('host');

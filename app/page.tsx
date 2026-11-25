@@ -8,6 +8,7 @@ import { ReelFeed } from '@/components/reel-feed';
 import { UploadModal } from '@/components/upload-modal';
 import { MusicPlayer } from '@/components/music-player';
 import { OwnerAccess } from '@/components/owner-access';
+import { MemberAccess } from '@/components/member-access';
 import { CommunityFeed, type CommunityPost } from '@/components/community-feed';
 
 export default function Page() {
@@ -52,6 +53,7 @@ export default function Page() {
             </button>
           )}
           <OwnerAccess darkBackground={activeView === 'reels'} />
+          <MemberAccess />
           <button onClick={() => setUploadOpen(true)} className={`inline-flex items-center gap-1.5 px-2 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:px-3 ${activeView === 'feed' ? 'text-emerald-800 hover:text-emerald-950' : 'text-emerald-300 drop-shadow-md hover:text-emerald-200'}`}>
             <Plus className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Create post</span><span className="sm:hidden">Post</span>
           </button>

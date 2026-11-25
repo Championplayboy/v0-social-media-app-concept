@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { completeMongoUpload, getMongoUploadSession, MongoUploadError } from '@/lib/mongo-store';
 import { verifyS3VideoUpload } from '@/lib/s3-media-store';
+import { getCommunityAccess } from '@/lib/community-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,10 @@ export async function POST(
 
   try {
     const uploadSession = await getMongoUploadSession(id, uploadToken!);
+    const { isOwner, memberId } = getCommunityAccess(request.cookies);
+    if (!uploadSession || (!isOwner && (!memberId || uploadSession.creatorMemberId !== memberId))) {
+      return NextResponse.json({ error: 'Only the member who started this upload can publish it.' }, { status: 403 });
+    }
     const s3UploadVerified = uploadSession?.storageProvider === 's3' && !uploadSession.completedPostId;
     if (s3UploadVerified) {
       if (!uploadSession.mediaKeyPrefix) {
@@ -40,7 +45,8 @@ export async function POST(
     }
 
     const result = await completeMongoUpload(id, uploadToken!, Boolean(s3UploadVerified));
-    return NextResponse.json({ post: result.post }, {
+    const { creatorMemberId: _creatorMemberId, ...post } = result.post;
+    return NextResponse.json({ post }, {
       status: result.alreadyPublished ? 200 : 201,
       headers: { 'Cache-Control': 'no-store' },
     });

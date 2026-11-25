@@ -6,10 +6,15 @@ import {
   recordMongoFailedAttempt,
 } from '@/lib/mongo-store';
 import {
+  createMembershipIdentity,
   createMembershipSessionToken,
+  getMembershipIdentityId,
+  getMembershipMemberId,
   hashMembershipAddress,
   isMembershipCredentialsConfigured,
   matchesMembershipCode,
+  MEMBERSHIP_ID_COOKIE,
+  MEMBERSHIP_ID_MAX_AGE_SECONDS,
   MEMBERSHIP_SESSION_COOKIE,
   MEMBERSHIP_SESSION_MAX_AGE_SECONDS,
 } from '@/lib/membership-session';
@@ -49,6 +54,19 @@ function getClientAddress(request: NextRequest) {
     || 'unknown';
 }
 
+export async function GET(request: NextRequest) {
+  return NextResponse.json({
+    isMember: Boolean(getMembershipMemberId(request.cookies.get(MEMBERSHIP_SESSION_COOKIE)?.value)),
+  }, { headers: { 'Cache-Control': 'private, no-store' } });
+}
+
+export async function DELETE() {
+  const response = NextResponse.json({ isMember: false });
+  response.cookies.set(MEMBERSHIP_SESSION_COOKIE, '', { ...cookieOptions(), maxAge: 0 });
+  response.headers.set('Cache-Control', 'no-store');
+  return response;
+}
+
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
   if (origin && !isSameOriginRequest(request, origin)) {
@@ -56,7 +74,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!isMembershipCredentialsConfigured()) {
-    return NextResponse.json({ error: 'Membership login is not configured. Set MEMBERSHIP_PIN in Project Settings → Vars.' }, { status: 503 });
+    return NextResponse.json({ error: 'Membership login is not configured. Set MEMBERSHIP_PIN to a private code distinct from OWNER_PIN in Project Settings → Vars.' }, { status: 503 });
   }
 
   const body = await request.json().catch(() => null);
@@ -82,8 +100,17 @@ export async function POST(request: NextRequest) {
     }
 
     await clearMongoFailedAttempts(addressHash);
+    const identityToken = request.cookies.get(MEMBERSHIP_ID_COOKIE)?.value;
+    const existingMemberId = getMembershipIdentityId(identityToken);
+    const memberIdentity = existingMemberId && identityToken
+      ? { memberId: existingMemberId, token: identityToken }
+      : createMembershipIdentity();
     const response = NextResponse.json({ authenticated: true });
-    response.cookies.set(MEMBERSHIP_SESSION_COOKIE, createMembershipSessionToken(), cookieOptions());
+    response.cookies.set(MEMBERSHIP_SESSION_COOKIE, createMembershipSessionToken(memberIdentity.memberId), cookieOptions());
+    response.cookies.set(MEMBERSHIP_ID_COOKIE, memberIdentity.token, {
+      ...cookieOptions(),
+      maxAge: MEMBERSHIP_ID_MAX_AGE_SECONDS,
+    });
     response.headers.set('Cache-Control', 'no-store');
     return response;
   } catch (error) {

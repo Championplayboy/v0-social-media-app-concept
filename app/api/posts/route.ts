@@ -7,11 +7,12 @@ import {
   deleteMongoPost,
   getMongoPostInteractionSummaries,
   getMongoPostMediaKeyPrefix,
+  getMongoPostCreatorMemberId,
   listMongoPosts,
   type MongoPost,
 } from '@/lib/mongo-store';
 import { VISITOR_SESSION_COOKIE, VISITOR_SESSION_MAX_AGE_SECONDS, getOrCreateVisitorSession } from '@/lib/visitor-session';
-import { hasOwnerSession, OWNER_SESSION_COOKIE } from '@/lib/owner-session';
+import { getCommunityAccess } from '@/lib/community-access';
 import { deleteS3MediaPrefix } from '@/lib/s3-media-store';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,10 @@ export async function GET(request: NextRequest) {
   const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 50) : 24;
   const offset = Number.isFinite(parsedOffset) ? Math.min(Math.max(parsedOffset, 0), 5000) : 0;
   const sourceLimit = limit + offset + 1;
-  const isOwner = hasOwnerSession(request.cookies.get(OWNER_SESSION_COOKIE)?.value);
+  const { isOwner, memberId, isAuthorized } = getCommunityAccess(request.cookies);
+  if (!isAuthorized) {
+    return NextResponse.json({ error: 'Membership login is required to view community posts.' }, { status: 401 });
+  }
 
   const [mongoResult, legacyResult] = await Promise.allSettled([
     listMongoPosts(sourceLimit, 0),
@@ -71,10 +75,14 @@ export async function GET(request: NextRequest) {
     feedPosts.map((post) => post.id),
     visitorSession.visitorId,
   );
-  const postsWithInteractions = feedPosts.map((post) => ({
-    ...post,
-    ...interactionSummaries[post.id],
-  }));
+  const postsWithInteractions = feedPosts.map((post) => {
+    const { creatorMemberId, ...publicPost } = post;
+    return {
+      ...publicPost,
+      ...interactionSummaries[post.id],
+      canDelete: isOwner || Boolean(memberId && creatorMemberId === memberId),
+    };
+  });
   const response = NextResponse.json({
     posts: postsWithInteractions,
     hasMore: allPosts.length > offset + limit,
@@ -95,11 +103,12 @@ export async function GET(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const origin = request.headers.get('origin');
   if (origin && origin !== request.nextUrl.origin) {
-    return NextResponse.json({ error: 'Only the owner can remove community videos.' }, { status: 403 });
+    return NextResponse.json({ error: 'Only same-origin member requests can remove community posts.' }, { status: 403 });
   }
 
-  if (!hasOwnerSession(request.cookies.get(OWNER_SESSION_COOKIE)?.value)) {
-    return NextResponse.json({ error: 'Only the owner can remove community videos.' }, { status: 403 });
+  const { isOwner, memberId, isAuthorized } = getCommunityAccess(request.cookies);
+  if (!isAuthorized) {
+    return NextResponse.json({ error: 'Membership login is required to remove community posts.' }, { status: 403 });
   }
 
   const body = await request.json().catch(() => null);
@@ -109,11 +118,14 @@ export async function DELETE(request: NextRequest) {
   }
 
   try {
+    if (!isOwner && await getMongoPostCreatorMemberId(parsed.data.id) !== memberId) {
+      return NextResponse.json({ error: 'Members can only remove their own posts.' }, { status: 403 });
+    }
     const mediaKeyPrefix = await getMongoPostMediaKeyPrefix(parsed.data.id);
     if (mediaKeyPrefix) await deleteS3MediaPrefix(mediaKeyPrefix);
     const deleted = await deleteMongoPost(parsed.data.id);
     if (!deleted) {
-      return NextResponse.json({ error: 'This video is an existing Neon post and cannot be removed from MongoDB.' }, { status: 409 });
+      return NextResponse.json({ error: 'This post is an existing Neon record and cannot be removed from MongoDB.' }, { status: 409 });
     }
     return NextResponse.json({ deleted: true });
   } catch (error) {

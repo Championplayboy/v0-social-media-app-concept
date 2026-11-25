@@ -18,7 +18,8 @@ export function isOwnerCredentialsConfigured() {
   const sessionSecret = getSessionSecret();
   return Buffer.byteLength(ownerCode, 'utf8') >= minimumOwnerCodeBytes
     && Buffer.byteLength(sessionSecret, 'utf8') >= minimumSessionSecretBytes
-    && ownerCode !== sessionSecret;
+    && ownerCode !== sessionSecret
+    && ownerCode !== (process.env.MEMBERSHIP_PIN ?? '');
 }
 
 export function matchesOwnerCode(provided: string) {

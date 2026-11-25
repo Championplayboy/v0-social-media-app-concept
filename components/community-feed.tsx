@@ -16,6 +16,7 @@ export interface CommunityPost {
   dislikeCount: number;
   commentCount: number;
   myReaction: 'like' | 'dislike' | null;
+  canDelete: boolean;
 }
 
 interface PostComment {
@@ -51,7 +52,6 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
   );
   const posts = data?.flatMap((page) => page.posts) ?? [];
   const hasMore = data?.at(-1)?.hasMore ?? false;
-  const isOwner = data?.[0]?.isOwner ?? false;
   const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [commentsOpenPostId, setCommentsOpenPostId] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
   const [commentsLoadingPostId, setCommentsLoadingPostId] = useState<string | null>(null);
 
   async function handleDeletePost(post: CommunityPost) {
-    if (!window.confirm(`Remove the video posted by ${getPostAuthorLabel(post.displayName)}? This cannot be undone.`)) return;
+    if (!window.confirm(`Remove the post shared by ${getPostAuthorLabel(post.displayName)}? This cannot be undone.`)) return;
 
     setDeletingPostId(post.id);
     setDeleteError(null);
@@ -73,10 +73,10 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
         body: JSON.stringify({ id: post.id }),
       });
       const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.error ?? 'Could not remove this video.');
+      if (!response.ok) throw new Error(result?.error ?? 'Could not remove this post.');
       await mutate();
     } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : 'Could not remove this video.');
+      setDeleteError(error instanceof Error ? error.message : 'Could not remove this post.');
     } finally {
       setDeletingPostId(null);
     }
@@ -170,7 +170,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Green💚Friday Jeraniushow🏠ofda🌟✨⭐S</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Community feed</h1>
-            <p className="mt-2 text-sm text-zinc-600">See what everyone is sharing.</p>
+            <p className="mt-2 text-sm text-zinc-600">See what members are sharing.</p>
           </div>
           <button onClick={onCreatePost} className="inline-flex shrink-0 items-center gap-2 px-2 py-3 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
             <ImagePlus className="h-4 w-4" aria-hidden="true" />
@@ -192,7 +192,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
               <ImagePlus className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-lg font-semibold">Start the conversation</h2>
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600">Generate a short video and share it with the community. Your post will be visible to everyone.</p>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600">Share a photo or video with the community. Your post will be visible to members.</p>
             <button onClick={onCreatePost} className="mt-5 px-2 py-2.5 text-sm font-semibold text-emerald-700 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">Make the first post</button>
           </div>
         )}
@@ -208,14 +208,14 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
                   </time>
                 </div>
                 <div className="flex items-center gap-2">
-                  {post.contentType === 'video' && <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700"><Play className="h-3 w-3 fill-current" aria-hidden="true" /> Video</span>}
-                  {isOwner && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">{post.contentType === 'video' ? <><Play className="h-3 w-3 fill-current" aria-hidden="true" /> Video</> : <><ImagePlus className="h-3 w-3" aria-hidden="true" /> Photo</>}</span>
+                  {post.canDelete && (
                     <button
                       type="button"
                       onClick={() => void handleDeletePost(post)}
                       disabled={deletingPostId === post.id}
-                      aria-label={`Remove video posted by ${getPostAuthorLabel(post.displayName)}`}
-                      title="Remove this video"
+                      aria-label={`Remove post shared by ${getPostAuthorLabel(post.displayName)}`}
+                      title="Remove this post"
                       className="inline-flex size-9 items-center justify-center rounded-full border border-red-200 bg-white text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:opacity-50"
                     >
                       {deletingPostId === post.id ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Trash2 className="size-4" aria-hidden="true" />}

@@ -8,6 +8,8 @@ export type MongoPost = {
   storageUrl: string;
   contentType: string;
   createdAt: string;
+  creatorMemberId?: string;
+  mediaMimeType?: string;
 };
 
 export type MongoUploadSession = {
@@ -22,12 +24,15 @@ export type MongoUploadSession = {
   completedPostId: string | null;
   storageProvider?: 's3' | 'mongo';
   mediaKeyPrefix?: string;
+  creatorMemberId?: string;
 };
 
 export type MongoMediaInfo = {
   storageUrl: string;
   size: number;
   videoData: Buffer | null;
+  contentType: string;
+  mediaMimeType?: string;
   session?: MongoUploadSession;
   s3Prefix?: string;
   chunkSize?: number;
@@ -70,6 +75,8 @@ type PostDocument = {
   mediaKeyPrefix?: string;
   mediaChunkSize?: number;
   videoSize?: number;
+  creatorMemberId?: string;
+  mediaMimeType?: string;
 };
 
 type UploadSessionDocument = {
@@ -84,6 +91,7 @@ type UploadSessionDocument = {
   completedPostId: string | null;
   storageProvider?: 's3' | 'mongo';
   mediaKeyPrefix?: string;
+  creatorMemberId?: string;
 };
 
 type UploadChunkDocument = {
@@ -184,6 +192,8 @@ function mapPost(document: PostDocument): MongoPost {
     storageUrl: document.storageUrl,
     contentType: document.contentType,
     createdAt: document.createdAt.toISOString(),
+    creatorMemberId: document.creatorMemberId,
+    mediaMimeType: document.mediaMimeType,
   };
 }
 
@@ -200,6 +210,7 @@ function mapSession(document: UploadSessionDocument): MongoUploadSession {
     completedPostId: document.completedPostId,
     storageProvider: document.storageProvider,
     mediaKeyPrefix: document.mediaKeyPrefix,
+    creatorMemberId: document.creatorMemberId,
   };
 }
 
@@ -255,6 +266,9 @@ export async function createMongoPost(input: {
   mediaKeyPrefix?: string;
   mediaChunkSize?: number;
   videoSize?: number;
+  contentType?: 'image' | 'video';
+  mediaMimeType?: string;
+  creatorMemberId?: string;
 }) {
   const { posts } = await getCollections();
   const id = input.id ?? randomUUID();
@@ -265,11 +279,13 @@ export async function createMongoPost(input: {
     caption: input.caption,
     storageUrl: `/api/posts/${id}/media`,
     videoData: input.videoData ? Buffer.from(input.videoData) : null,
-    contentType: 'video',
+    contentType: input.contentType ?? 'video',
     createdAt,
     mediaKeyPrefix: input.mediaKeyPrefix,
     mediaChunkSize: input.mediaChunkSize,
     videoSize: input.videoSize,
+    creatorMemberId: input.creatorMemberId,
+    mediaMimeType: input.mediaMimeType,
   };
   await posts.insertOne(document);
   return mapPost(document);
@@ -286,6 +302,7 @@ export async function createMongoUploadSession(input: {
   expiresAt: Date;
   storageProvider: 's3' | 'mongo';
   mediaKeyPrefix?: string;
+  creatorMemberId?: string;
 }) {
   const { sessions } = await getCollections();
   await sessions.insertOne({
@@ -300,6 +317,7 @@ export async function createMongoUploadSession(input: {
     completedPostId: null,
     storageProvider: input.storageProvider,
     mediaKeyPrefix: input.mediaKeyPrefix,
+    creatorMemberId: input.creatorMemberId,
   });
 }
 
@@ -391,6 +409,7 @@ export async function completeMongoUpload(id: string, uploadToken: string, s3Upl
         mediaKeyPrefix: uploadSession.storageProvider === 's3' ? uploadSession.mediaKeyPrefix : undefined,
         mediaChunkSize: uploadSession.storageProvider === 's3' ? uploadSession.chunkSize : undefined,
         videoSize: uploadSession.storageProvider === 's3' ? uploadSession.totalSize : undefined,
+        creatorMemberId: uploadSession.creatorMemberId,
       };
       await posts.insertOne(postDocument, { session: transaction });
       await sessions.updateOne({ _id: id, uploadToken }, { $set: { completedPostId: postId } }, { session: transaction });
@@ -488,6 +507,12 @@ export async function getMongoPostMediaKeyPrefix(id: string) {
   return post?.mediaKeyPrefix ?? null;
 }
 
+export async function getMongoPostCreatorMemberId(id: string) {
+  const { posts } = await getCollections();
+  const post = await posts.findOne({ _id: id }, { projection: { creatorMemberId: 1 } });
+  return post?.creatorMemberId ?? null;
+}
+
 export async function deleteMongoPost(id: string) {
   const { posts, sessions, chunks, reactions, comments } = await getCollections();
   const client = await getMongoClientPromise();
@@ -522,20 +547,35 @@ async function getMongoUploadSessionByPostId(postId: string) {
 export async function getMongoMediaInfo(id: string): Promise<MongoMediaInfo | null> {
   const post = await getMongoPost(id);
   if (!post) return null;
-  if (post.mediaKeyPrefix && post.mediaChunkSize && post.videoSize) {
-    return {
-      storageUrl: post.storageUrl,
-      size: post.videoSize,
-      videoData: null,
-      s3Prefix: post.mediaKeyPrefix,
-      chunkSize: post.mediaChunkSize,
-    };
-  }
-  if (post.videoData?.byteLength) {
-    return { storageUrl: post.storageUrl, size: post.videoData.byteLength, videoData: post.videoData };
-  }
+    if (post.mediaKeyPrefix && post.mediaChunkSize && post.videoSize) {
+      return {
+        storageUrl: post.storageUrl,
+        size: post.videoSize,
+        videoData: null,
+        contentType: post.contentType,
+        mediaMimeType: post.mediaMimeType,
+        s3Prefix: post.mediaKeyPrefix,
+        chunkSize: post.mediaChunkSize,
+      };
+    }
+    if (post.videoData?.byteLength) {
+      return {
+        storageUrl: post.storageUrl,
+        size: post.videoData.byteLength,
+        videoData: post.videoData,
+        contentType: post.contentType,
+        mediaMimeType: post.mediaMimeType,
+      };
+    }
   const session = await getMongoUploadSessionByPostId(id);
-  return session ? { storageUrl: post.storageUrl, size: session.totalSize, videoData: null, session } : null;
+  return session ? {
+    storageUrl: post.storageUrl,
+    size: session.totalSize,
+    videoData: null,
+    contentType: post.contentType,
+    mediaMimeType: post.mediaMimeType,
+    session,
+  } : null;
 }
 
 export async function readMongoVideoRange(id: string, start: number, end: number, videoData?: Buffer | null, session?: MongoUploadSession) {

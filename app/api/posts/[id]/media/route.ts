@@ -1,10 +1,11 @@
 import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db/index';
 import { postUploadChunks, postUploadSessions, posts } from '@/lib/db/schema';
 import { getMongoMediaInfo, readMongoVideoRange } from '@/lib/mongo-store';
 import { readS3VideoRange } from '@/lib/s3-media-store';
 import type { MongoMediaInfo } from '@/lib/mongo-store';
+import { getCommunityAccess } from '@/lib/community-access';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -64,7 +65,7 @@ function videoResponse(bytes: Buffer, size: number, range: VideoRange) {
   const status = responseLength < size ? 206 : range.status;
   const headers = new Headers({
     'Accept-Ranges': 'bytes',
-    'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+    'Cache-Control': 'private, no-store',
     'Content-Length': String(bytes.byteLength),
     'Content-Type': 'video/mp4',
     'X-Content-Type-Options': 'nosniff',
@@ -160,7 +161,10 @@ async function serveLegacyVideo(request: Request, id: string) {
   return videoResponse(bytes, size, range);
 }
 
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!getCommunityAccess(request.cookies).isAuthorized) {
+    return NextResponse.json({ error: 'Membership login is required to view this media.' }, { status: 401 });
+  }
   const { id } = await params;
   if (!idSchema.safeParse(id).success) {
     return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
@@ -169,6 +173,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   let mongoError: unknown;
   try {
     const media = await getMongoMediaInfo(id);
+    if (media?.contentType === 'image') {
+      if (!media.videoData || media.size > 15 * 1024 * 1024 || !media.mediaMimeType) {
+        return NextResponse.json({ error: 'Image is unavailable.' }, { status: 404 });
+      }
+      return new Response(media.videoData, {
+        headers: {
+          'Cache-Control': 'private, no-store',
+          'Content-Length': String(media.size),
+          'Content-Type': media.mediaMimeType,
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
     if (media) return await serveMongoVideo(request, id, media);
   } catch (error) {
     mongoError = error;

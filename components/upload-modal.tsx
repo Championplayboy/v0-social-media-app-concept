@@ -15,10 +15,10 @@ interface UploadModalProps {
 }
 
 const statusMessages: Record<UploadStatus, string> = {
-  uploading: 'Your video is still uploading. You can keep browsing while it finishes.',
-  processing: 'Your video is still processing. It will appear in the feed shortly.',
-  complete: 'Your video is posted and ready to watch.',
-  error: 'Something went wrong while uploading your video. Please try again.',
+  uploading: 'Your post is uploading. You can keep browsing while it finishes.',
+  processing: 'Your post is processing. It will appear in the feed shortly.',
+  complete: 'Your post is shared and ready to view.',
+  error: 'Something went wrong while uploading your post. Please try again.',
 };
 
 function announceUploadStatus(status: UploadStatus) {
@@ -37,8 +37,8 @@ function announceUploadStatus(status: UploadStatus) {
 }
 
 export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalProps) {
-  const videoInputRef = useRef<HTMLInputElement>(null);
-  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const mediaInputRef = useRef<HTMLInputElement>(null);
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [caption, setCaption] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -47,11 +47,12 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
   const [uploadStatus, setUploadStatus] = useState<UploadStatus | null>(null);
   const [isStatusDismissed, setIsStatusDismissed] = useState(false);
   const maxUploadVideoBytes = 700 * 1024 * 1024;
+  const maxUploadImageBytes = 4 * 1024 * 1024;
   const uploadChunkConcurrency = 3;
 
   const resetForm = () => {
-    setVideoFile(null);
-    if (videoInputRef.current) videoInputRef.current.value = '';
+    setMediaFile(null);
+    if (mediaInputRef.current) mediaInputRef.current.value = '';
     setCaption('');
     setDisplayName('');
     setError(null);
@@ -62,8 +63,20 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
     event.preventDefault();
     setError(null);
 
-    if (!videoFile) {
-      setError('Choose an MP4 video to upload.');
+    if (!mediaFile) {
+      setError('Choose a photo or MP4 video to upload.');
+      return;
+    }
+    if (mediaFile.type.startsWith('image/') && mediaFile.size > maxUploadImageBytes) {
+      setError('Choose a photo that is 4 MB or smaller.');
+      return;
+    }
+    if (!mediaFile.type.startsWith('image/') && mediaFile.type !== 'video/mp4') {
+      setError('Choose a JPG, PNG, WebP, or MP4 file.');
+      return;
+    }
+    if (mediaFile.type === 'video/mp4' && mediaFile.size > maxUploadVideoBytes) {
+      setError('Choose an MP4 video that is 700 MB or smaller.');
       return;
     }
 
@@ -74,11 +87,29 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
     announceUploadStatus('uploading');
 
     try {
+      if (mediaFile.type.startsWith('image/')) {
+        const formData = new FormData();
+        formData.set('image', mediaFile);
+        formData.set('displayName', displayName.trim());
+        formData.set('caption', caption.trim());
+        const response = await fetch('/api/posts/images', { method: 'POST', body: formData });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result?.post) {
+          throw new Error(result?.error ?? `Photo upload failed with HTTP ${response.status}. Please try again.`);
+        }
+        setUploadStatus('complete');
+        announceUploadStatus('complete');
+        onPostSuccess(result.post as CommunityPost);
+        resetForm();
+        onOpenChange(false);
+        return;
+      }
+
       const startResponse = await fetch('/api/posts/uploads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          totalSize: videoFile.size,
+          totalSize: mediaFile.size,
           displayName: displayName.trim(),
           caption: caption.trim(),
         }),
@@ -96,7 +127,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
         );
         await Promise.all(chunkIndexes.map(async (chunkIndex: number) => {
           const start = chunkIndex * upload.chunkSize;
-          const chunk = videoFile.slice(start, Math.min(start + upload.chunkSize, videoFile.size));
+          const chunk = mediaFile.slice(start, Math.min(start + upload.chunkSize, mediaFile.size));
           const chunkResponse = await fetch(`/api/posts/uploads/${upload.uploadId}/chunks/${chunkIndex}`, {
             method: 'PUT',
             headers: {
@@ -131,7 +162,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
       resetForm();
       onOpenChange(false);
     } catch {
-      const message = 'Something went wrong while uploading your video. Please try again.';
+      const message = 'Something went wrong while uploading your post. Please try again.';
       setError(message);
       setUploadStatus('error');
       setIsStatusDismissed(false);
@@ -145,7 +176,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
     onOpenChange(false);
   };
 
-  const progress = videoFile ? Math.min(100, Math.round((uploadedBytes / videoFile.size) * 100)) : 0;
+  const progress = mediaFile ? Math.min(100, Math.round((uploadedBytes / mediaFile.size) * 100)) : 0;
   const statusLabel = uploadStatus ? statusMessages[uploadStatus] : '';
 
   return (
@@ -153,35 +184,36 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
       <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && handleClose()}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">Create a video post</DialogTitle>
-            <DialogDescription className="text-sm text-zinc-600">Share a video with your community.</DialogDescription>
+            <DialogTitle className="text-xl font-semibold">Create a post</DialogTitle>
+            <DialogDescription className="text-sm text-zinc-600">Share a photo or video with your community.</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Choose a video, add your name and caption, then share it with the community. Once your video starts uploading, close this window with the X to browse other posts while it finishes. Keep this page open.</p>
-              <label htmlFor="video-file" className="text-sm font-medium">Video file (MP4)</label>
+              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Choose a JPG, PNG, WebP photo or MP4 video, add a name and caption, then share it with the members. Video uploads can continue while you browse. Keep this page open until upload finishes.</p>
+              <label htmlFor="media-file" className="text-sm font-medium">Photo or video</label>
               <input
-                id="video-file"
-                ref={videoInputRef}
+                id="media-file"
+                ref={mediaInputRef}
                 type="file"
-                accept="video/mp4,.mp4"
+                accept="image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4"
                 aria-describedby="video-upload-help"
                 disabled={isUploading}
                 onChange={(event) => {
                   const file = event.currentTarget.files?.[0] ?? null;
-                  if (file && file.size > maxUploadVideoBytes) {
+                  const maxSize = file?.type.startsWith('image/') ? maxUploadImageBytes : maxUploadVideoBytes;
+                  if (file && file.size > maxSize) {
                     event.currentTarget.value = '';
-                    setVideoFile(null);
-                    setError('Choose an MP4 video that is 700 MB or smaller.');
+                    setMediaFile(null);
+                    setError(file.type.startsWith('image/') ? 'Choose a photo that is 4 MB or smaller.' : 'Choose an MP4 video that is 700 MB or smaller.');
                     return;
                   }
-                  setVideoFile(file);
+                  setMediaFile(file);
                   setError(null);
                 }}
                 className="block w-full cursor-pointer rounded-xl border border-zinc-300 bg-white text-sm text-zinc-700 file:mr-4 file:border-0 file:bg-emerald-50 file:px-4 file:py-3 file:font-semibold file:text-emerald-900 hover:file:bg-emerald-100 disabled:opacity-50"
               />
-              {videoFile && <p className="text-xs text-zinc-600">Selected: {videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} MB of 700 MB</p>}
+              {mediaFile && <p className="text-xs text-zinc-600">Selected: {mediaFile.name} · {(mediaFile.size / (1024 * 1024)).toFixed(1)} MB of {mediaFile.type.startsWith('image/') ? '4 MB' : '700 MB'}</p>}
             </div>
 
             <div className="flex flex-col gap-3">
@@ -204,7 +236,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
                 </div>
                 {(uploadStatus === 'uploading' || uploadStatus === 'processing') && (
                   <div className="mt-2 flex items-center gap-2">
-                    <progress className="h-2 w-full accent-emerald-700" value={progress} max={100} aria-label="Video upload progress" />
+                    <progress className="h-2 w-full accent-emerald-700" value={progress} max={100} aria-label="Post upload progress" />
                     <span className="min-w-10 text-right text-xs tabular-nums">{progress}%</span>
                   </div>
                 )}
@@ -213,8 +245,8 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
             {error && uploadStatus !== 'error' && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">{error}</div>}
             <div className="flex gap-3 pt-1">
               <Button type="button" variant="outline" onClick={handleClose} className="flex-1 rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100 hover:text-zinc-950">{isUploading ? 'Hide upload' : 'Cancel'}</Button>
-              <Button type="submit" disabled={!videoFile || isUploading} className="flex-1 rounded-full bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50">
-                {isUploading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Uploading...</> : <><Upload className="mr-2 h-4 w-4" aria-hidden="true" />Upload &amp; post</>}
+              <Button type="submit" disabled={!mediaFile || isUploading} className="flex-1 rounded-full bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50">
+                {isUploading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Uploading...</> : <><Upload className="mr-2 h-4 w-4" aria-hidden="true" />Upload &amp; share</>}
               </Button>
             </div>
           </form>
@@ -229,7 +261,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalPr
               <p className="text-sm font-semibold">{statusLabel}</p>
               {(uploadStatus === 'uploading' || uploadStatus === 'processing') && (
                 <div className="mt-2 flex items-center gap-2">
-                  <progress className="h-2 w-full accent-emerald-700" value={progress} max={100} aria-label="Video upload progress" />
+                  <progress className="h-2 w-full accent-emerald-700" value={progress} max={100} aria-label="Post upload progress" />
                   <span className="min-w-10 text-right text-xs tabular-nums">{progress}%</span>
                 </div>
               )}

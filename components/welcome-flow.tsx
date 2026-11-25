@@ -73,6 +73,12 @@ async function fetchOwnerSession(url: string): Promise<{ isOwner: boolean }> {
   return response.json();
 }
 
+async function fetchMembershipSession(url: string): Promise<{ isMember: boolean }> {
+  const response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) throw new Error('Could not check member access.');
+  return response.json();
+}
+
 function PaymentInstructions() {
   useEffect(() => {
     if (!('speechSynthesis' in window)) return;
@@ -115,6 +121,9 @@ export function WelcomeFlow() {
   const { data: ownerSession, isLoading: isCheckingOwnerSession } = useSWR('/api/owner/session', fetchOwnerSession, {
     revalidateOnFocus: false,
   });
+  const { data: membershipSession, isLoading: isCheckingMembershipSession } = useSWR('/api/membership/access', fetchMembershipSession, {
+    revalidateOnFocus: false,
+  });
   const [stage, setStage] = useState<'intro' | 'payment'>('intro');
   const [imageIndex, setImageIndex] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -143,11 +152,11 @@ export function WelcomeFlow() {
     };
   }, [finishIntro, stage]);
 
-  if (isCheckingOwnerSession) {
+  if (isCheckingOwnerSession || isCheckingMembershipSession) {
     return <div className="fixed inset-0 z-[60] bg-black" aria-hidden="true" />;
   }
 
-  if (ownerSession?.isOwner) return null;
+  if (ownerSession?.isOwner || membershipSession?.isMember) return null;
 
   if (stage === 'payment') {
     return <PaymentInstructions />;

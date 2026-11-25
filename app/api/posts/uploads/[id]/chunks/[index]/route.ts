@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getMongoUploadSession, saveMongoUploadChunk } from '@/lib/mongo-store';
 import { putS3VideoChunk } from '@/lib/s3-media-store';
+import { getCommunityAccess } from '@/lib/community-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,10 @@ export async function PUT(
     const session = await getMongoUploadSession(id, uploadToken);
     if (!session || session.expiresAt <= new Date()) {
       return NextResponse.json({ error: 'This upload session has expired. Start the upload again.' }, { status: 404 });
+    }
+    const { isOwner, memberId } = getCommunityAccess(request.cookies);
+    if (!isOwner && (!memberId || session.creatorMemberId !== memberId)) {
+      return NextResponse.json({ error: 'Only the member who started this upload can continue it.' }, { status: 403 });
     }
     if (session.completedPostId) {
       return NextResponse.json({ error: 'This upload has already been published.' }, { status: 409 });

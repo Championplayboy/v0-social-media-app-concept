@@ -75,7 +75,7 @@ export function MembershipPinForm() {
         disabled={isSubmitting || pin.length < 20}
         className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 px-5 py-3 text-sm font-black text-[#152218] shadow-lg shadow-amber-950/20 transition hover:from-amber-200 hover:to-yellow-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#103a2a] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isSubmitting ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> Checking pincode</> : 'Continue to membership payment'}
+        {isSubmitting ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> Checking pincode</> : 'Continue to members area'}
       </button>
     </form>
   );

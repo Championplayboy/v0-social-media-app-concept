@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!isOwnerCredentialsConfigured()) {
-    return NextResponse.json({ error: 'Owner login is unavailable. In Project Settings → Vars, set OWNER_PIN to a new private code of at least 20 characters and OWNER_SESSION_SECRET to a different random value of at least 32 characters, then reload.' }, { status: 503 });
+    return NextResponse.json({ error: 'Owner login is unavailable. In Project Settings → Vars, set OWNER_PIN to a private code of at least 20 characters that differs from MEMBERSHIP_PIN, and set OWNER_SESSION_SECRET to a different random value of at least 32 characters, then reload.' }, { status: 503 });
   }
 
   const body = await request.json().catch(() => null);

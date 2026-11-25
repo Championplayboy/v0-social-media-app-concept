@@ -74,7 +74,7 @@ export default async function MembershipPaymentPage() {
             <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-amber-300 sm:text-xs">Championbandwagon</p>
             <h1 className="mt-1 text-lg font-black tracking-tight sm:text-2xl">Membership payment</h1>
           </div>
-          <Link href="/" className="inline-flex min-h-10 items-center rounded-full border border-amber-200/40 px-4 text-xs font-semibold text-amber-100 transition hover:border-amber-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:text-sm">Back to intro</Link>
+          <Link href="/" className="inline-flex min-h-10 items-center rounded-full bg-amber-300 px-4 text-xs font-bold text-[#152218] transition hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 sm:text-sm">Open member videos</Link>
         </div>
       </header>
 

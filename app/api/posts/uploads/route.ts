@@ -7,6 +7,7 @@ import {
   listExpiredMongoUploadSessions,
 } from '@/lib/mongo-store';
 import { deleteS3MediaPrefix, getS3MediaPrefix, s3UploadChunkSize } from '@/lib/s3-media-store';
+import { getCommunityAccess } from '@/lib/community-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,11 @@ const uploadSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const { isAuthorized, memberId } = getCommunityAccess(request.cookies);
+  if (!isAuthorized) {
+    return NextResponse.json({ error: 'Membership login is required to upload videos.' }, { status: 401 });
+  }
+
   const body = await request.json().catch(() => null);
   const parsed = uploadSchema.safeParse(body);
   if (!parsed.success) {
@@ -63,6 +69,7 @@ export async function POST(request: NextRequest) {
       expiresAt: new Date(now + 24 * 60 * 60 * 1000),
       storageProvider: 's3',
       mediaKeyPrefix,
+      creatorMemberId: memberId ?? undefined,
     });
     uploadCooldowns.set(ipAddress, now + uploadCooldownMs);
 
