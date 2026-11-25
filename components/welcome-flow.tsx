@@ -160,6 +160,7 @@ export function WelcomeFlow() {
       <div id="welcome-title" className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center transition-opacity duration-1000">
         <h1 className="max-w-4xl text-3xl font-black leading-tight tracking-tight text-white drop-shadow-[0_3px_20px_rgba(0,0,0,0.9)] sm:text-5xl md:text-7xl">Welcome to Championbandwagon social media</h1>
       </div>
+      <Link href="/membership" className="absolute left-3 top-3 z-10 rounded-full border border-amber-300/70 bg-black/65 px-3 py-2 text-xs font-semibold text-amber-100 shadow-lg backdrop-blur-sm transition hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 sm:left-5 sm:top-5">Membership login · pincode</Link>
       <button onClick={finishIntro} className="absolute right-3 top-3 z-10 rounded-full border border-white/50 bg-black/50 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-5 sm:top-5" aria-label="Skip intro and view payment instructions">Skip intro</button>
       <audio ref={audioRef} src={AUDIO_URL} preload="auto" onEnded={finishIntro} />
     </main>
