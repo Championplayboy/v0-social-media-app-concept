@@ -3,16 +3,18 @@
 import { useRef, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ImagePlus, LoaderCircle, MessageCircle } from 'lucide-react';
+import { ImagePlus, LoaderCircle, MessageCircle, Music2 } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 import { CommunityFeed } from '@/components/community-feed';
 import { SocialMembershipAds } from '@/components/social-membership-ads';
 import { SocialPhotoGallery } from '@/components/social-photo-gallery';
+import { MusicPlayer } from '@/components/music-player';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export function SocialPage() {
   const [composerOpen, setComposerOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [thought, setThought] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);

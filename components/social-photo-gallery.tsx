@@ -6,18 +6,26 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 export const SOCIAL_HIGHLIGHTS = [
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260707_221241-TDYP9cfPupWpKiIgAJT2caia3fW8V8.jpg', alt: 'Portrait in a bright pink top against a patterned pink backdrop' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260705_213343-IU8NRsTFyzT8MGpC2DPbZZ8gRj17A7.jpg', alt: 'Portrait in a red dress, holding a phone' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260705_213133-AF3eFi83Z4StaGKNlGk3Qxh6srHHE4.jpg', alt: 'Black rabbit-eared silhouette in neon green and pink artwork' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260703_070236-bgdJ2x55k6IRnCnIrVfBjLJz6DOIUB.jpg', alt: 'Dark green armored fantasy figure with a glowing circular halo' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260904_042405-btpr9ZBDpGkijM7ZGJRaiYpUbL0fBK.jpg', alt: 'Mythic figure in green and gold feathered regalia beneath a starry sky' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/ee8e3345afbbfe32d4ecedf385d45e9b-X8uSdrBxT2W1fjis4Sbedd4pQrSlEi.jpg', alt: 'Seated portrait wearing a feathered headdress against a dark background' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260703_065200-Kcbwb2FkwZiPRbSCJOgdwelMPz7oK9.jpg', alt: 'Turquoise armored mythic figure standing in a stormy ocean with a glowing globe' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/a0c784fd30709a5620c9b0c7063bd06c-ZZrbt0IQGZWfdnfHbZTgbETtP9SKYd.jpg', alt: 'Green-clad figure beside a forest waterfall' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/aa93ef77714e13f55326d120170d9237-kc0YzSMlnHB9h9aYu9gvI0rlJvWhTe.jpg', alt: 'Close-up portrait with blue and orange feathered headdress and face paint' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260630_021528-5LAIfTRdAsyLNB7Op5A7ruVduCI0UF.jpg', alt: 'Outdoor fashion portrait from behind in a dark top and light jeans' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/34d360f71b7165830ad616a749b57bb2-NrKchJTP0zjidUBq7rXrTVyLbo0dnt.jpg', alt: 'Collage of portraits with a crowned figure in front of a palace' },
-  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260629_194148-mOp3sTdEN5NfHuxiU1IAezApJLrR7r.jpg', alt: 'Dark luxury sports car displayed indoors' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261121_182527-1q48vKMMyxnKuDdsVl1IIoNBAaq8ki.jpg', alt: 'Woman posing on a pink exercise ball in a bright dining room' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261119_183152-o872VAnGV9KFCzW8kJGyizweogrPSZ.jpg', alt: 'Illustrated Vice City sunset scene inspired by a video game' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261120_192114-Z6anEIRO3FirJFW0xFzZ8iMAJbOyEA.jpg', alt: 'Dark teal fantasy game concept artwork with a moonlit circular stone portal' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261119_043541-YCmxoV2ObKwagLeMrw7W9GkwpEkoy0.jpg', alt: 'Woman in a pink outfit beside a matching pink vehicle' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261119_043440-uPST5EdKpfPBTJ1hu45ZsbaEnQCQmY.jpg', alt: 'Monochrome mythic Aztec-inspired illustration with a stone calendar and figures' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261106_141511-bvfnb6CPzt75y7zsHdjMLezuP8GacK.jpg', alt: 'Portrait in a black top and white shirt seated in a bedroom' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261116_231053-E3JkKqeRglL1gXP91bPnbzOhVDwPH0.jpg', alt: 'Woman in an orange two-piece outfit seated on a bed' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261117_195945-VqM3oMOPPztkTHLzNAoxqnoJbsERTa.jpg', alt: 'Woman exercising on a pink stability ball' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261116_231314-jCQOoOjISmtu8APqsGpNhMAxuki7a8.jpg', alt: 'Wrestling champion holding a championship belt in the ring' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261111_174508-z1RSl0TIkILNeGXTrOQHNnkTqskatc.jpg', alt: 'Close-up portrait of a blonde woman indoors' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261104_010236-9NH7H1UH9yoIUtnIYOwiKHU9URX4rU.jpg', alt: 'News-style graphic featuring Keisha Lance Bottoms with a headline about an election' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261104_020145-I2XP110jTefjrEtjwOZHdWMYcASE2F.jpg', alt: 'News-style graphic featuring Deb Haaland with an election headline' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261104_164537-yBeIT0i3YAB9bOKxevjBWY5OKnVlgE.jpg', alt: 'Dark purple Tribal Chief promotional banner for Jermaine Raines' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261105_015632-MtDPW7IJTAY2eublzbifLG6dMvAgig.jpg', alt: 'Playboy-style fashion magazine cover featuring a model in a black outfit' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261105_023751-qlPm1JbZ67ushZSqqEpk73yitVbi0N.jpg', alt: 'Green Lantern-inspired superhero artwork with glowing green energy' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261026_233547-yaaXtO6THkLDt4wECX2zPbEzZSVVGq.jpg', alt: 'Woman in a light blue workout outfit at a gym' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261101_165608-ZtfNitslKWKimDE1TtCJWZUplDH3dR.jpg', alt: 'Athlete stretching in a blue outfit in a gym mirror' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261031_184234-uqrjSDY5JygmPWgSnPH1RtcgjUdrSP.jpg', alt: 'Close-up portrait with white flower accents' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/XRecorder_20261101_05-qLRVoKyBhG0wXWhkkJQg3g2dvdnloX.jpg', alt: 'Mobile image search results displayed in a three-column photo grid' },
+  { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261030_162908-0rx1EVtamS4dYsmh1WViTCCfE3ZGsl.jpg', alt: 'Close-up portrait of a smiling blonde woman with red nails' },
 ] as const;
 
 export function SocialPhotoGallery() {
@@ -29,22 +37,22 @@ export function SocialPhotoGallery() {
   }
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-8 sm:px-8" aria-labelledby="photo-highlights-title">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <section className="mx-auto max-w-2xl px-4 py-8 sm:px-8" aria-labelledby="photo-highlights-title">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-amber-300/50 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-900 p-5 text-white shadow-lg shadow-amber-950/10">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Championbandwagon highlights</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">Championbandwagon highlights</p>
           <h2 id="photo-highlights-title" className="mt-1 text-2xl font-semibold tracking-tight">Photo gallery</h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-600">Featured photos and artwork shared for community promotion.</p>
+          <p className="mt-2 text-sm leading-6 text-zinc-300">Featured photos and artwork shared for community promotion.</p>
         </div>
-        <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900">{SOCIAL_HIGHLIGHTS.length} highlights</span>
+        <span className="rounded-full border border-amber-300/40 bg-zinc-700 px-3 py-1.5 text-xs font-semibold text-amber-100">{SOCIAL_HIGHLIGHTS.length} highlights</span>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div className="mx-auto grid max-w-xl grid-cols-1 gap-5">
         {SOCIAL_HIGHLIGHTS.map((image, index) => (
-          <figure key={image.src} className="group overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm ring-1 ring-amber-100/60">
-            <button type="button" onClick={() => setActiveIndex(index)} aria-label={`View ${image.alt} full screen`} className="relative block aspect-[4/5] w-full overflow-hidden bg-zinc-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-amber-400">
-              <Image src={image.src} alt={image.alt} fill unoptimized sizes="(max-width: 640px) 50vw, 33vw" className="object-contain transition-transform duration-300 group-hover:scale-[1.02]" />
+          <figure key={image.src} className="group overflow-hidden rounded-2xl border border-amber-300/60 bg-zinc-900 shadow-lg shadow-zinc-950/20 ring-1 ring-zinc-400/30">
+            <button type="button" onClick={() => setActiveIndex(index)} aria-label={`View ${image.alt} full screen`} className="relative block aspect-[9/16] w-full overflow-hidden bg-zinc-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-amber-400">
+              <Image src={image.src} alt={image.alt} fill unoptimized sizes="(max-width: 640px) 100vw, 560px" className="object-contain transition-transform duration-300 group-hover:scale-[1.02]" />
             </button>
-            <figcaption className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs font-medium text-zinc-600 sm:px-4">
+            <figcaption className="flex items-center justify-between gap-2 border-t border-zinc-700 px-3 py-2.5 text-xs font-medium text-zinc-200 sm:px-4">
               <span>Spotlight photo</span>
               <span aria-label={`Photo ${index + 1} of ${SOCIAL_HIGHLIGHTS.length}`} className="tabular-nums">{String(index + 1).padStart(2, '0')}</span>
             </figcaption>
