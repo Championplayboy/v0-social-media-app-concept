@@ -9,6 +9,7 @@ export type MongoPost = {
   contentType: string;
   createdAt: string;
   creatorMemberId?: string;
+  creatorAccountId?: string;
   mediaMimeType?: string;
   publicSocial?: boolean;
 };
@@ -78,6 +79,7 @@ type PostDocument = {
   mediaChunkSize?: number;
   videoSize?: number;
   creatorMemberId?: string;
+  creatorAccountId?: string;
   mediaMimeType?: string;
   publicSocial?: boolean;
 };
@@ -127,22 +129,29 @@ type PostCommentDocument = {
 };
 
 type MongoGlobals = typeof globalThis & {
+  mongoClient?: MongoClient;
   mongoClientPromise?: Promise<MongoClient>;
   mongoDatabasePromise?: Promise<Db>;
 };
 
 const mongoGlobals = globalThis as MongoGlobals;
-const databaseName = 'bandwagon';
+export const MONGO_DATABASE_NAME = 'bandwagon';
 
-function getMongoClientPromise() {
-  if (!mongoGlobals.mongoClientPromise) {
+export function getMongoClient() {
+  if (!mongoGlobals.mongoClient) {
     const uri = process.env.MONGODB_URI?.trim();
     if (!uri || !/^mongodb(?:\+srv)?:\/\//i.test(uri)) {
       throw new Error('MongoDB Atlas is not configured. Set a valid MONGODB_URI.');
     }
+    mongoGlobals.mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
+  }
+  return mongoGlobals.mongoClient;
+}
 
-    const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
-    mongoGlobals.mongoClientPromise = client.connect().catch((error) => {
+function getMongoClientPromise() {
+  if (!mongoGlobals.mongoClientPromise) {
+    mongoGlobals.mongoClientPromise = getMongoClient().connect().catch((error) => {
+      mongoGlobals.mongoClient = undefined;
       mongoGlobals.mongoClientPromise = undefined;
       mongoGlobals.mongoDatabasePromise = undefined;
       throw error;
@@ -155,9 +164,10 @@ export async function getMongoDatabase() {
   if (!mongoGlobals.mongoDatabasePromise) {
     mongoGlobals.mongoDatabasePromise = getMongoClientPromise()
       .then(async (client) => {
-        const database = client.db(databaseName);
+        const database = client.db(MONGO_DATABASE_NAME);
         await Promise.all([
           database.collection<PostDocument>('posts').createIndex({ createdAt: -1, _id: -1 }),
+          database.collection<PostDocument>('posts').createIndex({ creatorAccountId: 1, createdAt: -1 }),
           database.collection<UploadSessionDocument>('upload_sessions').createIndex({ completedPostId: 1 }),
           database.collection<UploadSessionDocument>('upload_sessions').createIndex({ expiresAt: 1, completedPostId: 1 }),
           database.collection<UploadChunkDocument>('upload_chunks').createIndex({ uploadId: 1, chunkIndex: 1 }, { unique: true }),
@@ -196,6 +206,7 @@ function mapPost(document: PostDocument): MongoPost {
     contentType: document.contentType,
     createdAt: document.createdAt.toISOString(),
     creatorMemberId: document.creatorMemberId,
+    creatorAccountId: document.creatorAccountId,
     mediaMimeType: document.mediaMimeType,
     publicSocial: document.publicSocial,
   };
@@ -249,6 +260,16 @@ export async function listMongoPosts(limit: number, offset: number) {
   return documents.map(mapPost);
 }
 
+export async function listMongoPublicSocialPostsByCreator(creatorAccountId: string, limit = 20) {
+  const { posts } = await getCollections();
+  const documents = await posts
+    .find({ creatorAccountId, publicSocial: true, contentType: { $in: ['image', 'text'] } })
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(Math.min(Math.max(limit, 1), 50))
+    .toArray();
+  return documents.map(mapPost);
+}
+
 export async function getMongoPost(id: string) {
   const { posts } = await getCollections();
   const document = await posts.findOne({ _id: id });
@@ -273,6 +294,7 @@ export async function createMongoPost(input: {
   contentType?: 'image' | 'video' | 'text';
   mediaMimeType?: string;
   creatorMemberId?: string;
+  creatorAccountId?: string;
   publicSocial?: boolean;
 }) {
   const { posts } = await getCollections();
@@ -290,6 +312,7 @@ export async function createMongoPost(input: {
     mediaChunkSize: input.mediaChunkSize,
     videoSize: input.videoSize,
     creatorMemberId: input.creatorMemberId,
+    creatorAccountId: input.creatorAccountId,
     mediaMimeType: input.mediaMimeType,
     publicSocial: input.publicSocial,
   };
@@ -487,13 +510,13 @@ export async function listMongoPostComments(postId: string, limit = 50) {
   } satisfies MongoPostComment));
 }
 
-export async function createMongoPostComment(input: { postId: string; visitorId: string; text: string }) {
+export async function createMongoPostComment(input: { postId: string; visitorId: string; authorName?: string; text: string }) {
   const { comments } = await getCollections();
   const document: PostCommentDocument = {
     _id: randomUUID(),
     postId: input.postId,
     visitorId: input.visitorId,
-    authorName: 'Visitor',
+    authorName: input.authorName?.trim().slice(0, 60) || 'Visitor',
     text: input.text,
     createdAt: new Date(),
   };

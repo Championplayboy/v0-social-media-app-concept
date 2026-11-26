@@ -8,8 +8,8 @@ const _oswald = Oswald({ subsets: ['latin'], variable: '--font-oswald' })
 const _inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Championbandwagon — Community',
-  description: 'Share thoughts and photos with the free Championbandwagon social community, or browse the member video feed.',
+  title: 'Championbandwagon — Social Community',
+  description: 'Create an email-verified profile, share photos and thoughts, and join the Championbandwagon community.',
   generator: 'v0.app',
   manifest: '/manifest.json',
   appleWebApp: {
@@ -27,7 +27,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
-  themeColor: '#000000',
+  themeColor: '#064e3b',
 }
 
 export default function RootLayout({

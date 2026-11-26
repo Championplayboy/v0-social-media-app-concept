@@ -7,13 +7,13 @@ import { ImagePlus, LoaderCircle, MessageCircle } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 import { CommunityFeed } from '@/components/community-feed';
 import { SocialMembershipAds } from '@/components/social-membership-ads';
+import { SocialPhotoGallery } from '@/components/social-photo-gallery';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export function SocialPage() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [thought, setThought] = useState('');
-  const [displayName, setDisplayName] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,7 +22,6 @@ export function SocialPage() {
 
   function resetComposer() {
     setThought('');
-    setDisplayName('');
     setImage(null);
     setError(null);
     if (imageInputRef.current) imageInputRef.current.value = '';
@@ -44,7 +43,6 @@ export function SocialPage() {
     setError(null);
     const formData = new FormData();
     formData.set('caption', caption);
-    formData.set('displayName', displayName.trim());
     if (image) formData.set('image', image);
 
     try {
@@ -62,15 +60,17 @@ export function SocialPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#f6f7f5] text-zinc-950">
+    <div id="social-page-root" className="fixed inset-0 overflow-y-auto bg-[#f6f7f5] text-zinc-950">
       <header className="sticky top-0 z-20 border-b border-emerald-950/10 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
           <div>
             <Link href="/" className="text-sm font-bold tracking-tight text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">Championbandwagon</Link>
             <p className="text-xs text-zinc-500">Public community</p>
           </div>
-          <nav aria-label="Main navigation" className="flex items-center gap-2 text-sm">
+          <nav aria-label="Main navigation" className="flex flex-wrap items-center justify-end gap-2 text-sm">
             <span aria-current="page" className="rounded-full bg-emerald-50 px-3 py-2 font-semibold text-emerald-900">Social</span>
+            <Link href="/social/account" className="rounded-full px-3 py-2 font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">Sign in / create profile</Link>
+            <Link href="/social/profile" className="rounded-full px-3 py-2 font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">My profile</Link>
           </nav>
         </div>
       </header>
@@ -78,7 +78,7 @@ export function SocialPage() {
       <section className="mx-auto max-w-2xl px-4 pb-2 pt-8 sm:px-8 sm:pt-12" aria-labelledby="social-title">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Open to everyone</p>
         <h1 id="social-title" className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">The social page</h1>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-600">Share a thought or a photo, and join the conversation. No membership PIN needed.</p>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-600">Share a thought or a photo, and join the conversation. Verified profiles can post, react, and comment.</p>
         <button type="button" onClick={() => setComposerOpen(true)} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-800 px-5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
           <MessageCircle className="size-4" aria-hidden="true" /> Share a thought
         </button>
@@ -103,6 +103,7 @@ export function SocialPage() {
         </div>
       </section>
 
+      <SocialPhotoGallery />
       <CommunityFeed publicSocial onCreatePost={() => setComposerOpen(true)} />
       <SocialMembershipAds />
 
@@ -111,16 +112,13 @@ export function SocialPage() {
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold">Share with the community</DialogTitle>
             <DialogDescription className="text-sm text-zinc-600">Write a thought, or add a photo. Your post will be public on this social page.</DialogDescription>
+            <p className="text-sm text-zinc-600">Posting requires a verified profile. <Link href="/social/account" className="font-semibold text-emerald-800 underline underline-offset-4">Sign in or create one</Link>.</p>
           </DialogHeader>
           <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
             <div>
               <label htmlFor="social-thought" className="mb-1.5 block text-sm font-medium">Your thought</label>
               <textarea id="social-thought" value={thought} onChange={(event) => setThought(event.target.value)} maxLength={2200} rows={5} required placeholder="What would you like to share?" className="w-full resize-y rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-sm leading-6 outline-none transition placeholder:text-zinc-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
               <p className="mt-1 text-right text-xs text-zinc-500">{thought.length}/2200</p>
-            </div>
-            <div>
-              <label htmlFor="social-display-name" className="mb-1.5 block text-sm font-medium">Display name <span className="font-normal text-zinc-500">(optional)</span></label>
-              <input id="social-display-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={40} placeholder="Your name" className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-zinc-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
             </div>
             <div>
               <label htmlFor="social-image" className="mb-1.5 block text-sm font-medium">Add a photo <span className="font-normal text-zinc-500">(optional)</span></label>

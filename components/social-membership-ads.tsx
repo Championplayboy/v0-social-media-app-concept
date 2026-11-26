@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { SOCIAL_HIGHLIGHTS } from '@/components/social-photo-gallery';
 import {
   Dialog,
   DialogClose,
@@ -33,6 +34,7 @@ const AD_IMAGES = [
   { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260516_060455-tYByqC3jBHxlX7KL9FdjScBusfTMLZ.jpg', alt: 'Athlete portrait in blue training gear' },
   { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/481ec665245bd69a50e2dbdee6be5bb1afacf7a9-a9OCuntRCkuXSBK0EaVQpWxj1EbqG6.jpg', alt: 'Creator in a red evening dress' },
   { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260516_060522-IRzVlaYCX6PAoWYUxFS77UNcHfG4mH.jpg', alt: 'Boxing athlete wearing gloves in a ring' },
+  ...SOCIAL_HIGHLIGHTS,
 ] as const;
 
 const PROMO_MESSAGE = 'Hey, it is DjHotty2fyre. Want more ways to share your highlights? Membership brings expanded video posting, member-only reels, and more ways to join the Championbandwagon community. Every post still follows our community guidelines. Come join the fun.';

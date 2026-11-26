@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/lib/auth';
 import { z } from 'zod';
 import {
   createMongoPostComment,
@@ -54,8 +55,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const visitor = getOrCreateVisitorSession(request.cookies.get(VISITOR_SESSION_COOKIE)?.value);
   try {
     if (!await getPublicSocialPost(id)) return jsonWithVisitorCookie({ error: 'This post could not be found.' }, visitor.cookieValue, 404);
+    const memberSession = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+    const viewerId = memberSession?.user.emailVerified ? memberSession.user.id : visitor.visitorId;
     const [summaries, comments] = await Promise.all([
-      getMongoPostInteractionSummaries([id], visitor.visitorId),
+      getMongoPostInteractionSummaries([id], viewerId),
       listMongoPostComments(id),
     ]);
     return jsonWithVisitorCookie({ summary: summaries[id], comments }, visitor.cookieValue);
@@ -68,6 +71,15 @@ export async function POST(request: NextRequest, context: RouteContext) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: 'This request could not be verified.' }, { status: 403 });
   const { id } = await context.params;
   if (!postIdSchema.safeParse(id).success) return NextResponse.json({ error: 'This post could not be found.' }, { status: 404 });
+  let memberSession: Awaited<ReturnType<typeof auth.api.getSession>>;
+  try {
+    memberSession = await auth.api.getSession({ headers: request.headers });
+  } catch {
+    return NextResponse.json({ error: 'The account service is temporarily unavailable.' }, { status: 503 });
+  }
+  if (!memberSession?.user.emailVerified) {
+    return NextResponse.json({ error: 'Sign in with a verified profile to react or comment.' }, { status: 401 });
+  }
   const parsed = interactionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Check your reaction or comment and try again.' }, { status: 400 });
 
@@ -77,19 +89,19 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: 'Please wait a few seconds before adding another comment.' }, { status: 429 });
   }
 
-  const visitor = getOrCreateVisitorSession(request.cookies.get(VISITOR_SESSION_COOKIE)?.value);
+  const memberId = memberSession.user.id;
   try {
-    if (!await getPublicSocialPost(id)) return jsonWithVisitorCookie({ error: 'This post could not be found.' }, visitor.cookieValue, 404);
+    if (!await getPublicSocialPost(id)) return NextResponse.json({ error: 'This post could not be found.' }, { status: 404 });
     let comment: Awaited<ReturnType<typeof createMongoPostComment>> | null = null;
     if (parsed.data.type === 'reaction') {
-      await setMongoPostReaction(id, visitor.visitorId, parsed.data.reaction);
+      await setMongoPostReaction(id, memberId, parsed.data.reaction);
     } else {
-      comment = await createMongoPostComment({ postId: id, visitorId: visitor.visitorId, text: parsed.data.text });
+      comment = await createMongoPostComment({ postId: id, visitorId: memberId, authorName: memberSession.user.name, text: parsed.data.text });
       commentCooldowns.set(ipAddress, now + 5_000);
     }
-    const summaries = await getMongoPostInteractionSummaries([id], visitor.visitorId);
-    return jsonWithVisitorCookie({ summary: summaries[id], comment }, visitor.cookieValue);
+    const summaries = await getMongoPostInteractionSummaries([id], memberId);
+    return NextResponse.json({ summary: summaries[id], comment }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch {
-    return jsonWithVisitorCookie({ error: 'Could not save your interaction. Please try again.' }, visitor.cookieValue, 503);
+    return NextResponse.json({ error: 'Could not save your interaction. Please try again.' }, { status: 503 });
   }
 }

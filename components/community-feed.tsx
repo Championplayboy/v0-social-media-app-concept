@@ -53,6 +53,7 @@ export function CommunityFeed({ onCreatePost, publicSocial = false }: CommunityF
     fetchPosts,
     { revalidateOnFocus: true, persistSize: true },
   );
+  const FeedTitle = publicSocial ? 'h2' : 'h1';
   const posts = data?.flatMap((page) => page.posts) ?? [];
   const hasMore = data?.at(-1)?.hasMore ?? false;
   const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
@@ -167,12 +168,12 @@ export function CommunityFeed({ onCreatePost, publicSocial = false }: CommunityF
   }
 
   return (
-    <main className="h-full overflow-y-auto bg-[#f6f7f5] text-zinc-950">
+    <main className={`${publicSocial ? 'min-h-full' : 'h-full overflow-y-auto'} bg-[#f6f7f5] text-zinc-950`}>
       <div className="mx-auto max-w-2xl px-4 pb-24 pt-20 sm:px-8 sm:pt-24">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">{publicSocial ? 'Community conversation' : 'Green💚Friday Jeraniushow🏠ofda🌟✨⭐S'}</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{publicSocial ? 'Latest posts' : 'Community feed'}</h1>
+            <FeedTitle className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{publicSocial ? 'Latest posts' : 'Community feed'}</FeedTitle>
             <p className="mt-2 text-sm text-zinc-600">{publicSocial ? 'Thoughts and photos shared by the community.' : 'See what members are sharing.'}</p>
           </div>
           <button onClick={onCreatePost} className="inline-flex shrink-0 items-center gap-2 px-2 py-3 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
@@ -200,7 +201,7 @@ export function CommunityFeed({ onCreatePost, publicSocial = false }: CommunityF
           </div>
         )}
 
-        <div className="space-y-5">
+        <div className="flex flex-col gap-5">
           {posts.map((post) => (
             <article key={post.id} className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-[0_12px_36px_-28px_rgba(0,0,0,0.3)]">
               <header className="flex items-center justify-between px-5 py-4">

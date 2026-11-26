@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createMongoPost, getMongoPostInteractionSummaries, listMongoPosts } from '@/lib/mongo-store';
+import { auth } from '@/lib/auth';
 import { getCommunityAccess } from '@/lib/community-access';
 import { getOrCreateVisitorSession, VISITOR_SESSION_COOKIE, VISITOR_SESSION_MAX_AGE_SECONDS } from '@/lib/visitor-session';
 
@@ -50,10 +51,12 @@ export async function GET(request: NextRequest) {
     const allPosts = (await listMongoPosts(5000, 0)).filter((post) => post.publicSocial && (post.contentType === 'text' || post.contentType === 'image'));
     const pagePosts = allPosts.slice(offset, offset + limit);
     const visitor = getOrCreateVisitorSession(request.cookies.get(VISITOR_SESSION_COOKIE)?.value);
-    const summaries = await getMongoPostInteractionSummaries(pagePosts.map((post) => post.id), visitor.visitorId);
+    const memberSession = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+    const viewerId = memberSession?.user.emailVerified ? memberSession.user.id : visitor.visitorId;
+    const summaries = await getMongoPostInteractionSummaries(pagePosts.map((post) => post.id), viewerId);
     const { isOwner } = getCommunityAccess(request.cookies);
     const response = NextResponse.json({
-      posts: pagePosts.map(({ creatorMemberId: _creatorMemberId, publicSocial: _publicSocial, ...post }) => ({
+      posts: pagePosts.map(({ creatorMemberId: _creatorMemberId, creatorAccountId: _creatorAccountId, publicSocial: _publicSocial, ...post }) => ({
         ...post,
         ...summaries[post.id],
         canDelete: isOwner,
@@ -70,6 +73,16 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!requestIsSameOrigin(request)) return NextResponse.json({ error: 'This post could not be verified.' }, { status: 403 });
+  let memberSession: Awaited<ReturnType<typeof auth.api.getSession>>;
+  try {
+    memberSession = await auth.api.getSession({ headers: request.headers });
+  } catch {
+    return NextResponse.json({ error: 'The account service is temporarily unavailable.' }, { status: 503 });
+  }
+  if (!memberSession?.user.emailVerified) {
+    return NextResponse.json({ error: 'Create a profile and verify your email before sharing a post.' }, { status: 401 });
+  }
+
   const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
   const now = Date.now();
   for (const [ip, expiresAt] of postCooldowns) if (expiresAt <= now) postCooldowns.delete(ip);
@@ -86,12 +99,10 @@ export async function POST(request: NextRequest) {
   }
 
   const captionValue = formData.get('caption');
-  const displayNameValue = formData.get('displayName');
   const file = formData.get('image');
   const caption = typeof captionValue === 'string' ? captionValue.trim() : '';
-  const displayName = typeof displayNameValue === 'string' ? displayNameValue.trim() : '';
-  if (caption.length < 1 || caption.length > 2200 || displayName.length > 40) {
-    return NextResponse.json({ error: 'Add a thought of up to 2,200 characters and a display name up to 40 characters.' }, { status: 400 });
+  if (caption.length < 1 || caption.length > 2200) {
+    return NextResponse.json({ error: 'Add a thought of up to 2,200 characters.' }, { status: 400 });
   }
   if (file && (!(file instanceof File) || file.size < 1 || file.size > maxImageBytes || !imageTypes.has(file.type))) {
     return NextResponse.json({ error: 'Choose a JPG, PNG, or WebP photo that is 4 MB or smaller.' }, { status: 400 });
@@ -104,15 +115,16 @@ export async function POST(request: NextRequest) {
     }
     const post = await createMongoPost({
       id: randomUUID(),
-      displayName,
+      displayName: memberSession.user.name.trim().slice(0, 60) || 'Community member',
       caption,
       videoData: imageBytes,
       contentType: file instanceof File ? 'image' : 'text',
       mediaMimeType: file instanceof File ? file.type : undefined,
+      creatorAccountId: memberSession.user.id,
       publicSocial: true,
     });
     postCooldowns.set(ipAddress, now + 15_000);
-    const { creatorMemberId: _creatorMemberId, publicSocial: _publicSocial, ...publicPost } = post;
+    const { creatorMemberId: _creatorMemberId, creatorAccountId: _creatorAccountId, publicSocial: _publicSocial, ...publicPost } = post;
     return NextResponse.json({ post: { ...publicPost, likeCount: 0, dislikeCount: 0, commentCount: 0, myReaction: null, canDelete: false } }, {
       status: 201,
       headers: { 'Cache-Control': 'no-store' },

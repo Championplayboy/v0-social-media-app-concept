@@ -175,7 +175,6 @@ export function WelcomeFlow() {
       <div className="absolute left-3 top-3 z-10 flex flex-col items-start gap-1.5 sm:left-5 sm:top-5">
         <Link href="/membership" className="rounded-full border border-amber-300/70 bg-black/65 px-3 py-2 text-xs font-semibold text-amber-100 shadow-lg backdrop-blur-sm transition hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200">Membership login · pincode</Link>
         <Link href="/owner/login" className="rounded-full border border-white/40 bg-black/55 px-3 py-1.5 text-[11px] font-medium text-white/90 backdrop-blur-sm transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Owner PIN login</Link>
-        <Link href="/social" className="rounded-full border border-emerald-200/70 bg-emerald-950/75 px-3 py-1.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-sm transition hover:bg-emerald-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200">Social Media page</Link>
       </div>
       <Link href="/social" className="absolute right-3 top-3 z-10 rounded-full border border-white/50 bg-black/50 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-5 sm:top-5">Social Media page</Link>
       <audio ref={audioRef} src={AUDIO_URL} preload="auto" onEnded={finishIntro} />
