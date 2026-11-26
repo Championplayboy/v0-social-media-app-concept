@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import useSWRInfinite from 'swr/infinite';
 import { ImagePlus, LoaderCircle, MessageCircle, Play, Send, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 export interface CommunityPost {
   id: string;
@@ -64,6 +65,7 @@ export function CommunityFeed({ onCreatePost, publicSocial = false }: CommunityF
   const [interactionErrors, setInteractionErrors] = useState<Record<string, string>>({});
   const [interactionBusyPostId, setInteractionBusyPostId] = useState<string | null>(null);
   const [commentsLoadingPostId, setCommentsLoadingPostId] = useState<string | null>(null);
+  const [fullscreenPhoto, setFullscreenPhoto] = useState<{ src: string; alt: string } | null>(null);
 
   async function handleDeletePost(post: CommunityPost) {
     if (!window.confirm(`Remove the post shared by ${getPostAuthorLabel(post.displayName)}? This cannot be undone.`)) return;
@@ -230,7 +232,9 @@ export function CommunityFeed({ onCreatePost, publicSocial = false }: CommunityF
               {post.contentType !== 'text' && (
                 <div className="relative flex max-h-[70vh] min-h-48 items-center justify-center bg-zinc-100">
                   {post.contentType === 'image' ? (
-                    <Image src={post.storageUrl} alt={`Photo shared by ${getPostAuthorLabel(post.displayName)}`} width={1200} height={1200} unoptimized className="max-h-[70vh] w-full object-contain" />
+                    <button type="button" onClick={() => setFullscreenPhoto({ src: post.storageUrl, alt: `Photo shared by ${getPostAuthorLabel(post.displayName)}` })} aria-label={`View photo shared by ${getPostAuthorLabel(post.displayName)} full screen`} className="w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-amber-400">
+                      <Image src={post.storageUrl} alt={`Photo shared by ${getPostAuthorLabel(post.displayName)}`} width={1200} height={1200} unoptimized className="max-h-[70vh] w-full object-contain" />
+                    </button>
                   ) : (
                     <video src={post.storageUrl} controls playsInline preload="none" className="max-h-[70vh] w-full object-contain" aria-label={`Video shared by ${getPostAuthorLabel(post.displayName)}`} />
                   )}
@@ -322,6 +326,12 @@ export function CommunityFeed({ onCreatePost, publicSocial = false }: CommunityF
           </div>
         )}
       </div>
+      <Dialog open={fullscreenPhoto !== null} onOpenChange={(open) => { if (!open) setFullscreenPhoto(null); }}>
+        <DialogContent className="fixed inset-0 left-0 top-0 z-50 flex h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center overflow-hidden rounded-none border-0 bg-black/95 p-3 text-white sm:rounded-none">
+          <DialogTitle className="sr-only">{fullscreenPhoto?.alt ?? 'Photo viewer'}</DialogTitle>
+          {fullscreenPhoto && <Image src={fullscreenPhoto.src} alt={fullscreenPhoto.alt} fill unoptimized sizes="100vw" className="!static max-h-[calc(100dvh-2rem)] w-auto max-w-[calc(100vw-2rem)] object-contain" />}
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

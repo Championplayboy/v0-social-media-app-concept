@@ -60,7 +60,7 @@ export function SocialPage() {
   }
 
   return (
-    <div id="social-page-root" className="fixed inset-0 overflow-y-auto bg-[#f6f7f5] text-zinc-950">
+    <div id="social-page-root" className="fixed inset-0 overflow-y-auto bg-gradient-to-b from-[#fbfaf6] via-[#f6f7f5] to-[#f1f2f3] text-zinc-950">
       <header className="sticky top-0 z-20 border-b border-emerald-950/10 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
           <div>

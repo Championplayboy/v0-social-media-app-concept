@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,8 @@ export function SocialAuth() {
   const [confirmationEmail, setConfirmationEmail] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showEmail, setShowEmail] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,7 +55,7 @@ export function SocialAuth() {
 
   if (confirmationEmail) {
     return (
-      <section className="rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8" aria-labelledby="verification-title">
+      <section className="rounded-3xl border border-amber-200 bg-gradient-to-br from-white via-white to-amber-50/70 p-6 shadow-[0_16px_45px_-30px_rgba(161,98,7,0.3)] ring-1 ring-slate-200/70 sm:p-8" aria-labelledby="verification-title">
         <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800" aria-hidden="true">
           <span className="text-xl font-bold">@</span>
         </div>
@@ -68,10 +71,10 @@ export function SocialAuth() {
   }
 
   return (
-    <section className="rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8" aria-labelledby="account-title">
+    <section className="rounded-3xl border border-amber-200 bg-gradient-to-br from-white via-white to-amber-50/70 p-6 shadow-[0_16px_45px_-30px_rgba(161,98,7,0.3)] ring-1 ring-slate-200/70 sm:p-8" aria-labelledby="account-title">
       <div className="flex flex-wrap gap-2 rounded-full bg-zinc-100 p-1" role="group" aria-label="Choose an account action">
-        <button type="button" aria-pressed={mode === 'sign-up'} onClick={() => { setMode('sign-up'); setError(''); }} className={`min-h-10 flex-1 rounded-full px-4 text-sm font-semibold transition ${mode === 'sign-up' ? 'bg-white text-emerald-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}>
-          Create profile
+        <button type="button" aria-pressed={mode === 'sign-up'} onClick={() => { setMode('sign-up'); setError(''); }} className={`min-h-10 flex-1 rounded-full px-4 text-sm font-semibold transition ${mode === 'sign-up' ? 'bg-gradient-to-r from-amber-100 to-yellow-50 text-amber-950 shadow-sm ring-1 ring-amber-200' : 'text-zinc-600 hover:text-zinc-900'}`}>
+          Sign up
         </button>
         <button type="button" aria-pressed={mode === 'sign-in'} onClick={() => { setMode('sign-in'); setError(''); }} className={`min-h-10 flex-1 rounded-full px-4 text-sm font-semibold transition ${mode === 'sign-in' ? 'bg-white text-emerald-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}>
           Sign in
@@ -92,15 +95,25 @@ export function SocialAuth() {
         )}
         <div className="flex flex-col gap-2">
           <Label htmlFor="social-account-email">Email address</Label>
-          <Input id="social-account-email" name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required placeholder="you@example.com" />
+          <div className="relative">
+            <Input id="social-account-email" name="email" type={showEmail ? 'text' : 'password'} inputMode="email" autoComplete="email" pattern="[^\\s@]+@[^\\s@]+\\.[^\\s@]+" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required placeholder="you@example.com" className="pr-12" />
+            <button type="button" onClick={() => setShowEmail((visible) => !visible)} aria-label={showEmail ? 'Hide email address' : 'Show email address'} aria-pressed={!showEmail} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-zinc-500 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
+              {showEmail ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+            </button>
+          </div>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="social-account-password">Password</Label>
-          <Input id="social-account-password" name="password" type="password" autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} minLength={mode === 'sign-up' ? 10 : undefined} maxLength={128} required placeholder={mode === 'sign-up' ? 'At least 10 characters' : 'Your password'} aria-describedby={mode === 'sign-up' ? 'social-password-help' : undefined} />
+          <div className="relative">
+            <Input id="social-account-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} minLength={mode === 'sign-up' ? 10 : undefined} maxLength={128} required placeholder={mode === 'sign-up' ? 'At least 10 characters' : 'Your password'} aria-describedby={mode === 'sign-up' ? 'social-password-help' : undefined} className="pr-12" />
+            <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-zinc-500 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
+              {showPassword ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+            </button>
+          </div>
           {mode === 'sign-up' && <p id="social-password-help" className="text-xs text-zinc-500">Use at least 10 characters.</p>}
         </div>
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">{error}</p>}
-        <Button type="submit" disabled={isSubmitting || !email.trim() || !password || (mode === 'sign-up' && !name.trim())} className="min-h-11 rounded-full bg-emerald-800 text-white hover:bg-emerald-900">
+        <Button type="submit" disabled={isSubmitting || !email.trim() || !password || (mode === 'sign-up' && !name.trim())} className="min-h-11 rounded-full bg-gradient-to-r from-yellow-400 to-amber-400 font-bold text-amber-950 shadow-sm ring-1 ring-amber-500/30 hover:from-yellow-300 hover:to-amber-300">
           {isSubmitting ? 'Please wait…' : mode === 'sign-up' ? 'Create profile' : 'Sign in'}
         </Button>
       </form>

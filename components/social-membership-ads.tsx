@@ -48,7 +48,7 @@ export function SocialMembershipAds() {
     const timer = window.setTimeout(() => {
       setImageIndex(0);
       setOpen(true);
-    }, 5 * 60 * 1000);
+    }, 2 * 60 * 1000);
     return () => window.clearTimeout(timer);
   }, [open]);
 
@@ -104,7 +104,7 @@ export function SocialMembershipAds() {
               <Button variant="outline" className="min-h-11 rounded-full border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white">Close ad</Button>
             </DialogClose>
           </div>
-          <p className="mt-3 text-xs leading-5 text-emerald-100/70">Ads rotate every 5 seconds while open. Voice playback uses your device&apos;s available speech voice.</p>
+          <p className="mt-3 text-xs leading-5 text-emerald-100/70">This community spotlight appears every 2 minutes. Ads rotate every 5 seconds while open. Voice playback uses your device&apos;s available speech voice.</p>
         </div>
       </DialogContent>
     </Dialog>

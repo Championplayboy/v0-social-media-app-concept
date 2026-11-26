@@ -36,6 +36,26 @@ const PLAYLIST = [
   { id: '26', title: 'Right Back Here in My Arms', artist: 'Prince', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Prince_-_Right_Back_Here_In_My_Arms_%28mp3.pm%29-lzRhg222vIjvtU28uJUxMECHNX8OqC.mp3' },
   { id: '27', title: 'Rock Star', artist: 'R. Kelly feat. Ludacris & Kid Rock', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/R._Kelly_feat._Ludacris_Kid_Rock_-_Rock_Star_%28mp3.pm%29-NCe4zgTJBe8rhUeIrKeHQT2EoHSpOR.mp3' },
   { id: '28', title: 'Sex Planet', artist: 'R. Kelly', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/R.KELLY_-_Sex_planet_%28mp3.pm%29-wIYGaSBI8ggVlAx91cSj1LrU6Q6qk9.mp3' },
+  { id: '29', title: '15', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/15-----u7jm5g7g-7TVn43xr5TPy21RszzYLlqCDp24XT0.wav' },
+  { id: '30', title: '64554dc7-cfef-436c-b4fe-c7a4cf4f4cf3', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/64554dc7-cfef-436c-b4fe-c7a4cf4f4cf3-4VdilxDmBn9SVE7ttd3yku8cKo1bDA.wav' },
+  { id: '31', title: 'Jabba the Hutt Laugh', artist: 'Sound Effect', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/8d82b5_Jabba_The_Hutt_Laugh_Sound_Effect-dhtA1O7RtOlWyRxhUpEFhd7RgTioF1.mp3' },
+  { id: '32', title: 'A Man Shouts Great', artist: 'Sound Effect', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/a-man-shouts-great--l7z6h3ys-rwOBWhbcniodRPAUtgD02iCqp9hKIG.wav' },
+  { id: '33', title: 'People Talking at Dinner', artist: 'alicenightgirl1212', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/alicenightgirl1212-people-talking-at-dinner-433516-AT6ZMhQRdgmauabeg1w6MBPKBkEjUt.mp3' },
+  { id: '34', title: 'How Deep Is Your Love', artist: 'Bee Gees', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/bee-gees-how-deep-is-your-love_%28MP3.co%29%20%282%29-Fy33sYet6KiDLOvPrBAc3PqrLMFy0T.mp3' },
+  { id: '35', title: 'Club 2', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Club%202-NwjHIg1ggEzElOIbAU2jKEFiFVdQWG.mp3' },
+  { id: '36', title: 'Club 6', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Club%206-ZQ0VZ3JDt8IoZR4Xj5ZlOZnkCrzUkd.mp3' },
+  { id: '37', title: 'Sound Effect 1', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/create-the-sound-of-a-ivqixuox-XGis6H6nVGcNCvci6HjBwxkxDaEgPo.wav' },
+  { id: '38', title: 'Sound Effect 2', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/create-the-sound-of-a-voc7diiu-bMWLlgef8lXn12KMcyhC6ng1P31iQm.wav' },
+  { id: '39', title: 'Playboy', artist: 'Fireboy DML', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Fireboy_DML_-_Playboy_%28mp3.pm%29-qk7w603WxYUpP2KMX502w5ydIUbPRb.mp3' },
+  { id: '40', title: 'My Body', artist: 'LSG', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/lsg_-_my_body_gerald_levert__keith_sweat___johnny_gill1_-_lsg_-_my_body_gerald_levert__keith_sweat___johnny_gill1_%28zf.fm%29-b40RsgTC3ro1ahy2SwSgCHVxEQcCee.mp3' },
+  { id: '41', title: 'Soso Remix', artist: 'Omah Lay', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Omah_Lay_-_Soso_Remix_%28mp3.pm%29-hUyFi8JE7UoR1Hu2GaXHkL17pU50UL.mp3' },
+  { id: '42', title: 'The A-Team Theme', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/the-a-team-2010-theme-from-the-a-team1-KT7zxmXjh4Aq6cYX2G9FpnQJy053Be.mp3' },
+  { id: '43', title: 'VIP Big Delph', artist: 'The Chop Doctors', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/thechopdoctors_vipbigdelph-Mihko0mC3VVwyboKgurX2AxxlzrhzN.mp3' },
+  { id: '44', title: 'Trim Titties 1 Noise 44', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Trim_Titties_1_noise_44-WTcgAXOIdcHD505X4nOc743Rse8x56.mp3' },
+  { id: '45', title: "It Ain't Easy", artist: '2Pac', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/2pac%20it%20ain%27t%20%20easy-ej0EgKGs4Ju0s7F8wHZF6H9aAqvB3Q.mp3' },
+  { id: '46', title: 'Voice 002', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Voice%20002%20%281%29-sYRbAFJjEjSTl5lhtNpavfoUV6raNY.mp3' },
+  { id: '47', title: 'Benz or Beamer', artist: 'Outkast', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Outkast_-_Benz_or_Beamer_%28mp3.pm%29-NkHg4ctyTg4je6daRjVt8pVNf6JZVq.mp3' },
+  { id: '48', title: 'Hit Sound Effect', artist: 'Sound Effect', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/premswaroopkasukurthi-hit-sound-effect-12445-z2Csvbh4Wa50zNBcBiyDlkpd2gd49u.mp3' },
 ];
 
 export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
@@ -57,7 +77,7 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    audio.volume = 0.5;
+    audio.volume = 0.8;
     const onTime = () => setCurrentTime(audio.currentTime);
     const onMeta = () => setDuration(audio.duration);
     const onEnded = () => {
