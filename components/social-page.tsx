@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type FormEvent } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ImagePlus, LoaderCircle, MessageCircle } from 'lucide-react';
 import { useSWRConfig } from 'swr';
@@ -69,7 +70,6 @@ export function SocialPage() {
           </div>
           <nav aria-label="Main navigation" className="flex items-center gap-2 text-sm">
             <span aria-current="page" className="rounded-full bg-emerald-50 px-3 py-2 font-semibold text-emerald-900">Social</span>
-            <Link href="/" className="rounded-full px-3 py-2 font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">Videos</Link>
           </nav>
         </div>
       </header>
@@ -81,6 +81,25 @@ export function SocialPage() {
         <button type="button" onClick={() => setComposerOpen(true)} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-800 px-5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
           <MessageCircle className="size-4" aria-hidden="true" /> Share a thought
         </button>
+      </section>
+
+      <section className="mx-auto max-w-2xl px-4 pb-7 pt-4 sm:px-8" aria-labelledby="membership-promo-title">
+        <div className="overflow-hidden rounded-3xl border border-amber-300/70 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 text-white shadow-[0_20px_55px_-30px_rgba(5,46,22,0.7)]">
+          <div className="grid sm:grid-cols-[1.1fr_0.9fr]">
+            <div className="flex flex-col items-start justify-center p-6 sm:p-8">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-300">The Championbandwagon membership</p>
+              <h2 id="membership-promo-title" className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">More reels. More community.</h2>
+              <p className="mt-3 max-w-md text-sm leading-6 text-emerald-50/85">Join for member-only video uploads, reels, and a place to share your own highlights. One-time membership contribution: <strong className="text-yellow-200">$100.00</strong>.</p>
+              <a href="https://cash.app/$Coffeetownburough" target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full border border-yellow-200/70 bg-gradient-to-r from-yellow-300 to-amber-400 px-5 text-sm font-bold text-emerald-950 shadow-sm transition hover:from-yellow-200 hover:to-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-900">Join for $100.00</a>
+              <p className="mt-3 text-xs leading-5 text-emerald-100/70">After payment, contact the site owner to arrange membership access.</p>
+            </div>
+            <div className="relative min-h-56 border-t border-white/10 sm:min-h-full sm:border-l sm:border-t-0">
+              <Image src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/aeef4e2f683afe3459f799a91e8574f9-4XGeXHQDqkWlsNVxNgFfXEZTEvIj8Z.jpg" alt="A community member visiting the Universal Studios globe" fill sizes="(max-width: 640px) 100vw, 40vw" unoptimized className="object-cover object-center" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-emerald-950/55 via-transparent to-transparent sm:bg-gradient-to-l sm:from-emerald-950/25 sm:via-transparent sm:to-emerald-950/25" aria-hidden="true" />
+              <div className="absolute bottom-4 left-4 rounded-full border border-white/50 bg-white/90 px-3 py-1.5 text-xs font-semibold text-emerald-950 shadow-sm">Green · Gold · Silver</div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <CommunityFeed publicSocial onCreatePost={() => setComposerOpen(true)} />
