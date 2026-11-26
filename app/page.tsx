@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { WelcomeFlow } from '@/components/welcome-flow';
+import Link from 'next/link';
 import { mutate } from 'swr';
 import { Clapperboard, Music2, Plus } from 'lucide-react';
 import { ReelFeed } from '@/components/reel-feed';
@@ -22,7 +23,7 @@ export default function Page() {
   }, []);
 
   const handlePostSuccess = useCallback((post: CommunityPost) => {
-    addReelRef.current?.(post.storageUrl, post.contentType);
+    if (post.contentType !== 'text') addReelRef.current?.(post.storageUrl, post.contentType);
     setActiveView('feed');
     void mutate((key) => typeof key === 'string' && key.startsWith('/api/posts?'));
   }, []);
@@ -45,6 +46,7 @@ export default function Page() {
           <button onClick={() => setActiveView('reels')} aria-pressed={activeView === 'reels'} className={`inline-flex items-center gap-1.5 border-b-2 px-2 py-2 text-xs font-semibold transition sm:px-3 ${activeView === 'reels' ? 'border-emerald-400 text-emerald-300' : 'border-transparent opacity-80 hover:opacity-100'}`}>
             <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" /> Reels
           </button>
+          <Link href="/social" className="border-b-2 border-transparent px-2 py-2 text-xs font-semibold opacity-80 transition hover:opacity-100 sm:px-3">Social</Link>
         </nav>
         <div className="pointer-events-auto flex items-center gap-2">
           {activeView === 'reels' && (

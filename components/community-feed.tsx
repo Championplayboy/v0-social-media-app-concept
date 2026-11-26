@@ -10,7 +10,7 @@ export interface CommunityPost {
   displayName: string;
   caption: string;
   storageUrl: string;
-  contentType: 'image' | 'video';
+  contentType: 'image' | 'video' | 'text';
   createdAt: string;
   likeCount: number;
   dislikeCount: number;
@@ -39,13 +39,16 @@ async function fetchPosts(url: string): Promise<{ posts: CommunityPost[]; hasMor
 
 interface CommunityFeedProps {
   onCreatePost: () => void;
+  publicSocial?: boolean;
 }
 
-export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
+export function CommunityFeed({ onCreatePost, publicSocial = false }: CommunityFeedProps) {
+  const postsEndpoint = publicSocial ? '/api/social/posts' : '/api/posts';
+  const interactionsEndpoint = publicSocial ? '/api/social/posts' : '/api/posts';
   const { data, error, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite(
     (pageIndex, previousPage) => {
       if (previousPage && !previousPage.hasMore) return null;
-      return `/api/posts?limit=12&offset=${pageIndex * 12}`;
+      return `${postsEndpoint}?limit=12&offset=${pageIndex * 12}`;
     },
     fetchPosts,
     { revalidateOnFocus: true, persistSize: true },
@@ -86,7 +89,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
     setInteractionBusyPostId(post.id);
     setInteractionErrors((current) => ({ ...current, [post.id]: '' }));
     try {
-      const response = await fetch(`/api/posts/${post.id}/interactions`, {
+      const response = await fetch(`${interactionsEndpoint}/${post.id}/interactions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -116,7 +119,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
     setCommentsLoadingPostId(postId);
     setInteractionErrors((current) => ({ ...current, [postId]: '' }));
     try {
-      const response = await fetch(`/api/posts/${postId}/interactions`, { cache: 'no-store' });
+      const response = await fetch(`${interactionsEndpoint}/${postId}/interactions`, { cache: 'no-store' });
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.error ?? 'Could not load comments.');
       setCommentsByPost((current) => ({ ...current, [postId]: result.comments ?? [] }));
@@ -138,7 +141,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
     setInteractionBusyPostId(postId);
     setInteractionErrors((current) => ({ ...current, [postId]: '' }));
     try {
-      const response = await fetch(`/api/posts/${postId}/interactions`, {
+      const response = await fetch(`${interactionsEndpoint}/${postId}/interactions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'comment', text }),
@@ -168,9 +171,9 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
       <div className="mx-auto max-w-2xl px-4 pb-24 pt-20 sm:px-8 sm:pt-24">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Green💚Friday Jeraniushow🏠ofda🌟✨⭐S</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Community feed</h1>
-            <p className="mt-2 text-sm text-zinc-600">See what members are sharing.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">{publicSocial ? 'Community conversation' : 'Green💚Friday Jeraniushow🏠ofda🌟✨⭐S'}</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{publicSocial ? 'Latest posts' : 'Community feed'}</h1>
+            <p className="mt-2 text-sm text-zinc-600">{publicSocial ? 'Thoughts and photos shared by the community.' : 'See what members are sharing.'}</p>
           </div>
           <button onClick={onCreatePost} className="inline-flex shrink-0 items-center gap-2 px-2 py-3 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
             <ImagePlus className="h-4 w-4" aria-hidden="true" />
@@ -192,7 +195,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
               <ImagePlus className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-lg font-semibold">Start the conversation</h2>
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600">Share a photo or video with the community. Your post will be visible to members.</p>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600">{publicSocial ? 'Share a thought or photo to start the conversation.' : 'Share a photo or video with the community. Your post will be visible to members.'}</p>
             <button onClick={onCreatePost} className="mt-5 px-2 py-2.5 text-sm font-semibold text-emerald-700 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">Make the first post</button>
           </div>
         )}
@@ -208,7 +211,7 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
                   </time>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">{post.contentType === 'video' ? <><Play className="h-3 w-3 fill-current" aria-hidden="true" /> Video</> : <><ImagePlus className="h-3 w-3" aria-hidden="true" /> Photo</>}</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">{post.contentType === 'video' ? <><Play className="h-3 w-3 fill-current" aria-hidden="true" /> Video</> : post.contentType === 'image' ? <><ImagePlus className="h-3 w-3" aria-hidden="true" /> Photo</> : 'Thought'}</span>
                   {post.canDelete && (
                     <button
                       type="button"
@@ -223,13 +226,15 @@ export function CommunityFeed({ onCreatePost }: CommunityFeedProps) {
                   )}
                 </div>
               </header>
-              <div className="relative flex max-h-[70vh] min-h-48 items-center justify-center bg-zinc-100">
-                {post.contentType === 'image' ? (
-                  <Image src={post.storageUrl} alt={`Photo shared by ${getPostAuthorLabel(post.displayName)}`} width={1200} height={1200} unoptimized className="max-h-[70vh] w-full object-contain" />
-                ) : (
-                  <video src={post.storageUrl} controls playsInline preload="none" className="max-h-[70vh] w-full object-contain" aria-label={`Video shared by ${getPostAuthorLabel(post.displayName)}`} />
-                )}
-              </div>
+              {post.contentType !== 'text' && (
+                <div className="relative flex max-h-[70vh] min-h-48 items-center justify-center bg-zinc-100">
+                  {post.contentType === 'image' ? (
+                    <Image src={post.storageUrl} alt={`Photo shared by ${getPostAuthorLabel(post.displayName)}`} width={1200} height={1200} unoptimized className="max-h-[70vh] w-full object-contain" />
+                  ) : (
+                    <video src={post.storageUrl} controls playsInline preload="none" className="max-h-[70vh] w-full object-contain" aria-label={`Video shared by ${getPostAuthorLabel(post.displayName)}`} />
+                  )}
+                </div>
+              )}
               {post.caption && <p className="whitespace-pre-wrap break-words px-5 py-4 text-sm leading-6 text-zinc-800"><span className="mr-2 font-semibold text-emerald-700">{getPostAuthorLabel(post.displayName)}</span>{post.caption}</p>}
               <div className="flex items-center gap-2 border-t border-zinc-100 px-4 py-2.5 sm:gap-4">
                 <button

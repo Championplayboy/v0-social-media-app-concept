@@ -8,8 +8,8 @@ const _oswald = Oswald({ subsets: ['latin'], variable: '--font-oswald' })
 const _inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Championbandwagon — Community Video Feed',
-  description: 'Generate short videos, share them with the Championbandwagon community, or browse an immersive reel feed.',
+  title: 'Championbandwagon — Community',
+  description: 'Share thoughts and photos with the free Championbandwagon social community, or browse the member video feed.',
   generator: 'v0.app',
   manifest: '/manifest.json',
   appleWebApp: {

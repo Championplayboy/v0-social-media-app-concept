@@ -10,6 +10,7 @@ export type MongoPost = {
   createdAt: string;
   creatorMemberId?: string;
   mediaMimeType?: string;
+  publicSocial?: boolean;
 };
 
 export type MongoUploadSession = {
@@ -33,6 +34,7 @@ export type MongoMediaInfo = {
   videoData: Buffer | null;
   contentType: string;
   mediaMimeType?: string;
+  publicSocial?: boolean;
   session?: MongoUploadSession;
   s3Prefix?: string;
   chunkSize?: number;
@@ -77,6 +79,7 @@ type PostDocument = {
   videoSize?: number;
   creatorMemberId?: string;
   mediaMimeType?: string;
+  publicSocial?: boolean;
 };
 
 type UploadSessionDocument = {
@@ -194,6 +197,7 @@ function mapPost(document: PostDocument): MongoPost {
     createdAt: document.createdAt.toISOString(),
     creatorMemberId: document.creatorMemberId,
     mediaMimeType: document.mediaMimeType,
+    publicSocial: document.publicSocial,
   };
 }
 
@@ -266,9 +270,10 @@ export async function createMongoPost(input: {
   mediaKeyPrefix?: string;
   mediaChunkSize?: number;
   videoSize?: number;
-  contentType?: 'image' | 'video';
+  contentType?: 'image' | 'video' | 'text';
   mediaMimeType?: string;
   creatorMemberId?: string;
+  publicSocial?: boolean;
 }) {
   const { posts } = await getCollections();
   const id = input.id ?? randomUUID();
@@ -286,6 +291,7 @@ export async function createMongoPost(input: {
     videoSize: input.videoSize,
     creatorMemberId: input.creatorMemberId,
     mediaMimeType: input.mediaMimeType,
+    publicSocial: input.publicSocial,
   };
   await posts.insertOne(document);
   return mapPost(document);
@@ -554,6 +560,7 @@ export async function getMongoMediaInfo(id: string): Promise<MongoMediaInfo | nu
         videoData: null,
         contentType: post.contentType,
         mediaMimeType: post.mediaMimeType,
+        publicSocial: post.publicSocial,
         s3Prefix: post.mediaKeyPrefix,
         chunkSize: post.mediaChunkSize,
       };
@@ -565,6 +572,7 @@ export async function getMongoMediaInfo(id: string): Promise<MongoMediaInfo | nu
         videoData: post.videoData,
         contentType: post.contentType,
         mediaMimeType: post.mediaMimeType,
+        publicSocial: post.publicSocial,
       };
     }
   const session = await getMongoUploadSessionByPostId(id);
@@ -574,6 +582,7 @@ export async function getMongoMediaInfo(id: string): Promise<MongoMediaInfo | nu
     videoData: null,
     contentType: post.contentType,
     mediaMimeType: post.mediaMimeType,
+    publicSocial: post.publicSocial,
     session,
   } : null;
 }

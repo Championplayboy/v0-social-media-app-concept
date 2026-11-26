@@ -162,9 +162,7 @@ async function serveLegacyVideo(request: Request, id: string) {
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!getCommunityAccess(request.cookies).isAuthorized) {
-    return NextResponse.json({ error: 'Membership login is required to view this media.' }, { status: 401 });
-  }
+  const hasMemberAccess = getCommunityAccess(request.cookies).isAuthorized;
   const { id } = await params;
   if (!idSchema.safeParse(id).success) {
     return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
@@ -173,6 +171,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   let mongoError: unknown;
   try {
     const media = await getMongoMediaInfo(id);
+    if (!hasMemberAccess && !(media?.publicSocial && media.contentType === 'image')) {
+      return NextResponse.json({ error: 'Membership login is required to view this media.' }, { status: 401 });
+    }
     if (media?.contentType === 'image') {
       if (!media.videoData || media.size > 15 * 1024 * 1024 || !media.mediaMimeType) {
         return NextResponse.json({ error: 'Image is unavailable.' }, { status: 404 });
@@ -189,6 +190,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (media) return await serveMongoVideo(request, id, media);
   } catch (error) {
     mongoError = error;
+  }
+
+  if (!hasMemberAccess) {
+    return NextResponse.json({ error: 'Membership login is required to view this media.' }, { status: 401 });
   }
 
   try {
