@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ImagePlus, LoaderCircle, MessageCircle } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 import { CommunityFeed } from '@/components/community-feed';
+import { SocialMembershipAds } from '@/components/social-membership-ads';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -66,7 +67,7 @@ export function SocialPage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
           <div>
             <Link href="/" className="text-sm font-bold tracking-tight text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">Championbandwagon</Link>
-            <p className="text-xs text-zinc-500">Free community</p>
+            <p className="text-xs text-zinc-500">Public community</p>
           </div>
           <nav aria-label="Main navigation" className="flex items-center gap-2 text-sm">
             <span aria-current="page" className="rounded-full bg-emerald-50 px-3 py-2 font-semibold text-emerald-900">Social</span>
@@ -89,7 +90,7 @@ export function SocialPage() {
             <div className="flex flex-col items-start justify-center p-6 sm:p-8">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-300">The Championbandwagon membership</p>
               <h2 id="membership-promo-title" className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">More reels. More community.</h2>
-              <p className="mt-3 max-w-md text-sm leading-6 text-emerald-50/85">Join for member-only video uploads, reels, and a place to share your own highlights. One-time membership contribution: <strong className="text-yellow-200">$100.00</strong>.</p>
+              <p className="mt-3 max-w-md text-sm leading-6 text-emerald-50/85">Join for expanded video posting, member-only reels, and more ways to share your highlights. Posts still follow community guidelines. One-time membership contribution: <strong className="text-yellow-200">$100.00</strong>.</p>
               <a href="https://cash.app/$Coffeetownburough" target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full border border-yellow-200/70 bg-gradient-to-r from-yellow-300 to-amber-400 px-5 text-sm font-bold text-emerald-950 shadow-sm transition hover:from-yellow-200 hover:to-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-900">Join for $100.00</a>
               <p className="mt-3 text-xs leading-5 text-emerald-100/70">After payment, contact the site owner to arrange membership access.</p>
             </div>
@@ -103,6 +104,7 @@ export function SocialPage() {
       </section>
 
       <CommunityFeed publicSocial onCreatePost={() => setComposerOpen(true)} />
+      <SocialMembershipAds />
 
       <Dialog open={composerOpen} onOpenChange={(open) => { setComposerOpen(open); if (!open && !isSubmitting) setError(null); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">
