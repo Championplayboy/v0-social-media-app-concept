@@ -8,7 +8,7 @@ import { useSWRConfig } from 'swr';
 import { CommunityFeed } from '@/components/community-feed';
 import { SocialMembershipAds } from '@/components/social-membership-ads';
 import { SocialPhotoGallery } from '@/components/social-photo-gallery';
-import { MusicPlayer } from '@/components/music-player';
+import { FREE_PAGE_PLAYLIST, MusicPlayer } from '@/components/music-player';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -62,28 +62,36 @@ export function SocialPage() {
   }
 
   return (
-    <div id="social-page-root" className="fixed inset-0 overflow-y-auto bg-gradient-to-b from-[#fbfaf6] via-[#f6f7f5] to-[#f1f2f3] text-zinc-950">
-      <header className="sticky top-0 z-20 border-b border-emerald-950/10 bg-white/95 backdrop-blur">
+    <div id="social-page-root" className="fixed inset-0 overflow-y-auto bg-gradient-to-b from-zinc-950 via-zinc-900 to-zinc-800 text-zinc-100">
+      <header className="sticky top-0 z-20 border-b border-amber-300/25 bg-zinc-950/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
           <div>
-            <Link href="/" className="text-sm font-bold tracking-tight text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">Championbandwagon</Link>
-            <p className="text-xs text-zinc-500">Public community</p>
+            <Link href="/" className="text-sm font-bold tracking-tight text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">Championbandwagon</Link>
+            <p className="text-xs text-zinc-400">Public community</p>
           </div>
           <nav aria-label="Main navigation" className="flex flex-wrap items-center justify-end gap-2 text-sm">
-            <span aria-current="page" className="rounded-full bg-emerald-50 px-3 py-2 font-semibold text-emerald-900">Social</span>
-            <Link href="/social/account" className="rounded-full px-3 py-2 font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">Sign in / create profile</Link>
-            <Link href="/social/profile" className="rounded-full px-3 py-2 font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">My profile</Link>
+            <span aria-current="page" className="rounded-full border border-amber-300/40 bg-zinc-800 px-3 py-2 font-semibold text-amber-100">Social</span>
+            <Link href="/social/account" className="rounded-full px-3 py-2 font-semibold text-zinc-200 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">Sign in / create profile</Link>
+            <Link href="/social/profile" className="rounded-full px-3 py-2 font-semibold text-zinc-200 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">My profile</Link>
           </nav>
         </div>
       </header>
 
       <section className="mx-auto max-w-2xl px-4 pb-2 pt-8 sm:px-8 sm:pt-12" aria-labelledby="social-title">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Open to everyone</p>
-        <h1 id="social-title" className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">The social page</h1>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-600">Share a thought or a photo, and join the conversation. Verified profiles can post, react, and comment.</p>
-        <button type="button" onClick={() => setComposerOpen(true)} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-800 px-5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
-          <MessageCircle className="size-4" aria-hidden="true" /> Share a thought
-        </button>
+        <div className="rounded-3xl border border-amber-300/35 bg-gradient-to-br from-zinc-800 via-zinc-900 to-black p-6 shadow-xl shadow-black/20 sm:p-8">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">Open to everyone</p>
+          <h1 id="social-title" className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">The social page</h1>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-300">Share a thought or a photo, and join the conversation. Verified profiles can post, react, and comment.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button type="button" onClick={() => setComposerOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-yellow-300 to-amber-400 px-5 text-sm font-semibold text-zinc-950 transition hover:from-yellow-200 hover:to-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900">
+              <MessageCircle className="size-4" aria-hidden="true" /> Share a thought
+            </button>
+            <button type="button" onClick={() => setMusicOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-zinc-300/60 bg-zinc-700 px-5 text-sm font-semibold text-zinc-50 transition hover:bg-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900">
+              <Music2 className="size-4 text-amber-300" aria-hidden="true" /> Free page playlist
+            </button>
+          </div>
+          <p className="mt-3 text-xs text-zinc-400">Music starts when you press play; browsers block autoplay with sound.</p>
+        </div>
       </section>
 
       <section className="mx-auto max-w-2xl px-4 pb-7 pt-4 sm:px-8" aria-labelledby="membership-promo-title">
@@ -108,6 +116,7 @@ export function SocialPage() {
       <SocialPhotoGallery />
       <CommunityFeed publicSocial onCreatePost={() => setComposerOpen(true)} />
       <SocialMembershipAds />
+      <MusicPlayer isVisible={musicOpen} onClose={() => setMusicOpen(false)} playlist={FREE_PAGE_PLAYLIST} />
 
       <Dialog open={composerOpen} onOpenChange={(open) => { setComposerOpen(open); if (!open && !isSubmitting) setError(null); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">

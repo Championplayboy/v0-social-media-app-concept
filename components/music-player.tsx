@@ -2,12 +2,20 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 
+interface MusicTrack {
+  id: string;
+  title: string;
+  artist: string;
+  url: string;
+}
+
 interface MusicPlayerProps {
   isVisible: boolean;
   onClose: () => void;
+  playlist?: MusicTrack[];
 }
 
-const PLAYLIST = [
+const REELS_PLAYLIST: MusicTrack[] = [
   { id: '1', title: 'I Love The Dough', artist: 'Notorious B.I.G. Ft. Jay-Z', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/The_Notorious_B.I.G._-_I_love_the_dough_Ft._Jay-Z_Angela_Winbush_%28mp3.pm%29-idutFvQHzX5K9HLbuc5mqcY21IJkRO.mp3' },
   { id: '2', title: 'Track 2', artist: 'Unknown', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1000002425-I0dOl2Tv9vTe9pDLxjRIKtHAXuFr54.mp3' },
   { id: '3', title: 'Recorder Mix', artist: 'Unknown', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/XRecorder_Edited_22042024_044431-JZhnoaHxMPPDlSbBfdmDJxdGImKjPh.mp3' },
@@ -58,7 +66,25 @@ const PLAYLIST = [
   { id: '48', title: 'Hit Sound Effect', artist: 'Sound Effect', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/premswaroopkasukurthi-hit-sound-effect-12445-z2Csvbh4Wa50zNBcBiyDlkpd2gd49u.mp3' },
 ];
 
-export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
+export const FREE_PAGE_PLAYLIST: MusicTrack[] = [
+  { id: 'free-3', title: 'Jabba the Hutt Laugh', artist: 'Sound Effect', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/8d82b5_Jabba_The_Hutt_Laugh_Sound_Effect-dhtA1O7RtOlWyRxhUpEFhd7RgTioF1.mp3' },
+  { id: 'free-5', title: 'People Talking at Dinner', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/alicenightgirl1212-people-talking-at-dinner-433516-AT6ZMhQRdgmauabeg1w6MBPKBkEjUt.mp3' },
+  { id: 'free-6', title: 'How Deep Is Your Love', artist: 'Bee Gees', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/bee-gees-how-deep-is-your-love_%28MP3.co%29%20%282%29-Fy33sYet6KiDLOvPrBAc3PqrLMFy0T.mp3' },
+  { id: 'free-7', title: 'Club 2', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Club%202-NwjHIg1ggEzElOIbAU2jKEFiFVdQWG.mp3' },
+  { id: 'free-8', title: 'Club 6', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Club%206-ZQ0VZ3JDt8IoZR4Xj5ZlOZnkCrzUkd.mp3' },
+  { id: 'free-11', title: 'Playboy', artist: 'Fireboy DML', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Fireboy_DML_-_Playboy_%28mp3.pm%29-qk7w603WxYUpP2KMX502w5ydIUbPRb.mp3' },
+  { id: 'free-12', title: 'My Body', artist: 'LSG', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/lsg_-_my_body_gerald_levert__keith_sweat___johnny_gill1_-_lsg_-_my_body_gerald_levert__keith_sweat___johnny_gill1_%28zf.fm%29-b40RsgTC3ro1ahy2SwSgCHVxEQcCee.mp3' },
+  { id: 'free-13', title: 'Soso Remix', artist: 'Omah Lay', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Omah_Lay_-_Soso_Remix_%28mp3.pm%29-hUyFi8JE7UoR1Hu2GaXHkL17pU50UL.mp3' },
+  { id: 'free-14', title: 'The A-Team Theme', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/the-a-team-2010-theme-from-the-a-team1-KT7zxmXjh4Aq6cYX2G9FpnQJy053Be.mp3' },
+  { id: 'free-15', title: 'VIP Big Delph', artist: 'The Chop Doctors', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/thechopdoctors_vipbigdelph-Mihko0mC3VVwyboKgurX2AxxlzrhzN.mp3' },
+  { id: 'free-16', title: 'Trim Titties 1 Noise 44', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Trim_Titties_1_noise_44-WTcgAXOIdcHD505X4nOc743Rse8x56.mp3' },
+  { id: 'free-17', title: "It Ain't Easy", artist: '2Pac', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/2pac%20it%20ain%27t%20%20easy-ej0EgKGs4Ju0s7F8wHZF6H9aAqvB3Q.mp3' },
+  { id: 'free-18', title: 'Voice 002', artist: 'Audio upload', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Voice%20002%20%281%29-sYRbAFJjEjSTl5lhtNpavfoUV6raNY.mp3' },
+  { id: 'free-19', title: 'Benz or Beamer', artist: 'Outkast', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Outkast_-_Benz_or_Beamer_%28mp3.pm%29-NkHg4ctyTg4je6daRjVt8pVNf6JZVq.mp3' },
+  { id: 'free-20', title: 'Hit Sound Effect', artist: 'Sound Effect', url: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/premswaroopkasukurthi-hit-sound-effect-12445-z2Csvbh4Wa50zNBcBiyDlkpd2gd49u.mp3' },
+];
+
+export function MusicPlayer({ isVisible, onClose, playlist = REELS_PLAYLIST }: MusicPlayerProps) {
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playerMode, setPlayerMode] = useState<'full' | 'small' | 'tiny'>('full');
@@ -71,7 +97,7 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const posRef = useRef({ x: 0, y: 0 });
 
-  const currentTrack = PLAYLIST[currentTrackIndex];
+  const currentTrack = playlist[currentTrackIndex];
 
   // Audio event listeners
   useEffect(() => {
@@ -81,7 +107,7 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
     const onTime = () => setCurrentTime(audio.currentTime);
     const onMeta = () => setDuration(audio.duration);
     const onEnded = () => {
-      const next = (currentTrackIndex + 1) % PLAYLIST.length;
+      const next = (currentTrackIndex + 1) % playlist.length;
       setCurrentTrackIndex(next);
     };
     audio.addEventListener('timeupdate', onTime);
@@ -143,8 +169,8 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
   };
 
   const playTrack = (index: number) => { setCurrentTrackIndex(index); setIsPlaying(true); };
-  const nextTrack = () => setCurrentTrackIndex((i) => (i + 1) % PLAYLIST.length);
-  const prevTrack = () => setCurrentTrackIndex((i) => (i === 0 ? PLAYLIST.length - 1 : i - 1));
+  const nextTrack = () => setCurrentTrackIndex((i) => (i + 1) % playlist.length);
+  const prevTrack = () => setCurrentTrackIndex((i) => (i === 0 ? playlist.length - 1 : i - 1));
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const t = parseFloat(e.target.value);
@@ -370,7 +396,7 @@ export function MusicPlayer({ isVisible, onClose }: MusicPlayerProps) {
         {/* Playlist */}
         <h4 className="text-white/50 text-xs font-semibold uppercase tracking-widest mb-3">Playlist</h4>
         <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
-          {PLAYLIST.map((track, index) => (
+          {playlist.map((track, index) => (
             <button
               key={track.id}
               onClick={() => playTrack(index)}
