@@ -68,7 +68,7 @@ export function SocialProfile({ name, email, emailVerified, posts }: SocialProfi
             {emailVerified ? <BadgeCheck className="size-4" aria-hidden="true" /> : null}
             {emailVerified ? 'Email verified' : 'Email verification pending'}
           </p>
-          <p className="mt-4 text-sm leading-6 text-zinc-600">Your profile name is shown with posts and comments. Only verified accounts can publish or interact with the community.</p>
+          <p className="mt-4 text-sm leading-6 text-zinc-600">Your profile name is shown with your posts and comments. Guests can also share public posts using a display name.</p>
         </section>
 
         <section className="mt-8" aria-labelledby="your-posts-title">

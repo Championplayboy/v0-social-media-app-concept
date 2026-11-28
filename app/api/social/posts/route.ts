@@ -79,14 +79,13 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'The account service is temporarily unavailable.' }, { status: 503 });
   }
-  if (!memberSession?.user.emailVerified) {
-    return NextResponse.json({ error: 'Create a profile and verify your email before sharing a post.' }, { status: 401 });
-  }
-
+  const verifiedUser = memberSession?.user.emailVerified ? memberSession.user : null;
+  const visitor = verifiedUser ? null : getOrCreateVisitorSession(request.cookies.get(VISITOR_SESSION_COOKIE)?.value);
   const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
   const now = Date.now();
-  for (const [ip, expiresAt] of postCooldowns) if (expiresAt <= now) postCooldowns.delete(ip);
-  if ((postCooldowns.get(ipAddress) ?? 0) > now) return NextResponse.json({ error: 'Please wait a few seconds before posting again.' }, { status: 429 });
+  const rateLimitKeys = [`ip:${ipAddress}`, verifiedUser ? `account:${verifiedUser.id}` : `visitor:${visitor!.visitorId}`];
+  for (const [key, expiresAt] of postCooldowns) if (expiresAt <= now) postCooldowns.delete(key);
+  if (rateLimitKeys.some((key) => (postCooldowns.get(key) ?? 0) > now)) return NextResponse.json({ error: 'Please wait a few seconds before posting again.' }, { status: 429 });
 
   const contentLength = Number(request.headers.get('content-length') ?? 0);
   if (contentLength > maxImageBytes + 64 * 1024) return NextResponse.json({ error: 'Choose a photo that is 4 MB or smaller.' }, { status: 413 });
@@ -99,8 +98,15 @@ export async function POST(request: NextRequest) {
   }
 
   const captionValue = formData.get('caption');
+  const displayNameValue = formData.get('displayName');
   const file = formData.get('image');
   const caption = typeof captionValue === 'string' ? captionValue.trim() : '';
+  const guestDisplayName = typeof displayNameValue === 'string'
+    ? displayNameValue.replace(/[\u0000-\u001f\u007f]/g, '').trim()
+    : '';
+  if (!verifiedUser && (guestDisplayName.length < 2 || guestDisplayName.length > 40)) {
+    return NextResponse.json({ error: 'Choose a display name between 2 and 40 characters.' }, { status: 400 });
+  }
   if (caption.length < 1 || caption.length > 2200) {
     return NextResponse.json({ error: 'Add a thought of up to 2,200 characters.' }, { status: 400 });
   }
@@ -115,20 +121,21 @@ export async function POST(request: NextRequest) {
     }
     const post = await createMongoPost({
       id: randomUUID(),
-      displayName: memberSession.user.name.trim().slice(0, 60) || 'Community member',
+      displayName: verifiedUser?.name.trim().slice(0, 60) || guestDisplayName || 'Anonymous member',
       caption,
       videoData: imageBytes,
       contentType: file instanceof File ? 'image' : 'text',
       mediaMimeType: file instanceof File ? file.type : undefined,
-      creatorAccountId: memberSession.user.id,
+      creatorAccountId: verifiedUser?.id,
       publicSocial: true,
     });
-    postCooldowns.set(ipAddress, now + 15_000);
+    for (const key of rateLimitKeys) postCooldowns.set(key, now + 15_000);
     const { creatorMemberId: _creatorMemberId, creatorAccountId: _creatorAccountId, publicSocial: _publicSocial, ...publicPost } = post;
-    return NextResponse.json({ post: { ...publicPost, likeCount: 0, dislikeCount: 0, commentCount: 0, myReaction: null, canDelete: false } }, {
+    const response = NextResponse.json({ post: { ...publicPost, likeCount: 0, dislikeCount: 0, commentCount: 0, myReaction: null, canDelete: false } }, {
       status: 201,
       headers: { 'Cache-Control': 'no-store' },
     });
+    return setVisitorCookie(response, visitor?.cookieValue ?? null);
   } catch (error) {
     console.error('Public social post creation failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ error: 'Could not publish this post. Please try again.' }, { status: 503 });

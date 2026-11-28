@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { useSWRConfig } from 'swr';
+import { getCommunityFeedCacheKey } from '@/lib/community-feed-cache';
 
 export function OwnerPinForm() {
   const router = useRouter();
@@ -35,7 +36,7 @@ export function OwnerPinForm() {
       setIsAccepted(true);
       void Promise.allSettled([
         mutate('/api/owner/session', { isOwner: true }, { revalidate: false }),
-        mutate((key) => typeof key === 'string' && key.startsWith('/api/posts?')),
+        mutate(getCommunityFeedCacheKey('/api/posts')),
       ]);
     } catch {
       setError('Could not sign in. Please try again.');

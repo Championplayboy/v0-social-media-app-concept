@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import useSWR, { useSWRConfig } from 'swr';
+import { getCommunityFeedCacheKey } from '@/lib/community-feed-cache';
 
 interface MembershipSessionResponse {
   isMember: boolean;
@@ -27,7 +28,7 @@ export function MemberAccess() {
       type="button"
       onClick={async () => {
         await fetch('/api/membership/access', { method: 'DELETE' });
-        await mutateCache((key) => typeof key === 'string' && key.startsWith('/api/posts?'));
+        await mutateCache(getCommunityFeedCacheKey('/api/posts'));
         router.replace('/membership');
         router.refresh();
       }}

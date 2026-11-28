@@ -11,6 +11,7 @@ import { MusicPlayer } from '@/components/music-player';
 import { OwnerAccess } from '@/components/owner-access';
 import { MemberAccess } from '@/components/member-access';
 import { CommunityFeed, type CommunityPost } from '@/components/community-feed';
+import { getCommunityFeedCacheKey } from '@/lib/community-feed-cache';
 
 export default function Page() {
   const [activeView, setActiveView] = useState<'feed' | 'reels'>('feed');
@@ -25,7 +26,7 @@ export default function Page() {
   const handlePostSuccess = useCallback((post: CommunityPost) => {
     if (post.contentType !== 'text') addReelRef.current?.(post.storageUrl, post.contentType);
     setActiveView('feed');
-    void mutate((key) => typeof key === 'string' && key.startsWith('/api/posts?'));
+    void mutate(getCommunityFeedCacheKey('/api/posts'));
   }, []);
 
   return (
@@ -42,6 +43,7 @@ export default function Page() {
           Championbandwagon
         </a>
         <nav aria-label="Main navigation" className={`pointer-events-auto flex items-center gap-3 p-1 ${activeView === 'feed' ? 'text-zinc-800' : 'text-white drop-shadow-md'}`}>
+          <Link href="/" aria-current="page" className={`border-b-2 px-2 py-2 text-xs font-semibold transition sm:px-3 ${activeView === 'feed' ? 'border-emerald-700 text-emerald-800' : 'border-transparent opacity-80 hover:opacity-100'}`}>Homepage</Link>
           <button onClick={() => setActiveView('feed')} aria-pressed={activeView === 'feed'} className={`border-b-2 px-2 py-2 text-xs font-semibold transition sm:px-3 ${activeView === 'feed' ? 'border-emerald-700 text-emerald-800' : 'border-transparent opacity-80 hover:opacity-100'}`}>Feed</button>
           <button onClick={() => setActiveView('reels')} aria-pressed={activeView === 'reels'} className={`inline-flex items-center gap-1.5 border-b-2 px-2 py-2 text-xs font-semibold transition sm:px-3 ${activeView === 'reels' ? 'border-emerald-400 text-emerald-300' : 'border-transparent opacity-80 hover:opacity-100'}`}>
             <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" /> Reels

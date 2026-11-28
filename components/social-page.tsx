@@ -6,24 +6,31 @@ import Link from 'next/link';
 import { ImagePlus, LoaderCircle, MessageCircle, Music2 } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 import { CommunityFeed } from '@/components/community-feed';
+import { getCommunityFeedCacheKey } from '@/lib/community-feed-cache';
 import { SocialMembershipAds } from '@/components/social-membership-ads';
 import { SocialPhotoGallery } from '@/components/social-photo-gallery';
 import { FREE_PAGE_PLAYLIST, MusicPlayer } from '@/components/music-player';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { authClient } from '@/lib/auth-client';
 
 export function SocialPage() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [thought, setThought] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const { mutate } = useSWRConfig();
+  const { data: session } = authClient.useSession();
+  const verifiedProfileName = session?.user.emailVerified ? session.user.name : null;
 
   function resetComposer() {
     setThought('');
+    setDisplayName('');
     setImage(null);
     setError(null);
     if (imageInputRef.current) imageInputRef.current.value = '';
@@ -36,6 +43,10 @@ export function SocialPage() {
       setError('Write a thought before sharing.');
       return;
     }
+    if (!verifiedProfileName && displayName.trim().length < 2) {
+      setError('Choose a display name so people know who shared this post.');
+      return;
+    }
     if (image && (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type) || image.size > 4 * 1024 * 1024)) {
       setError('Choose a JPG, PNG, or WebP photo that is 4 MB or smaller.');
       return;
@@ -45,13 +56,14 @@ export function SocialPage() {
     setError(null);
     const formData = new FormData();
     formData.set('caption', caption);
+    formData.set('displayName', displayName.trim());
     if (image) formData.set('image', image);
 
     try {
       const response = await fetch('/api/social/posts', { method: 'POST', body: formData });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.post) throw new Error(result?.error ?? 'Could not publish your post.');
-      await mutate((key) => typeof key === 'string' && key.startsWith('/api/social/posts?'));
+      await mutate(getCommunityFeedCacheKey('/api/social/posts'));
       resetComposer();
       setComposerOpen(false);
     } catch (submitError) {
@@ -70,6 +82,7 @@ export function SocialPage() {
             <p className="text-xs text-zinc-400">Public community</p>
           </div>
           <nav aria-label="Main navigation" className="flex flex-wrap items-center justify-end gap-2 text-sm">
+            <Link href="/" className="rounded-full border border-amber-300/50 bg-amber-300 px-3 py-2 font-semibold text-zinc-950 transition hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200">Homepage</Link>
             <span aria-current="page" className="rounded-full border border-amber-300/40 bg-zinc-800 px-3 py-2 font-semibold text-amber-100">Social</span>
             <Link href="/social/account" className="rounded-full px-3 py-2 font-semibold text-zinc-200 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">Sign in / create profile</Link>
             <Link href="/social/profile" className="rounded-full px-3 py-2 font-semibold text-zinc-200 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">My profile</Link>
@@ -81,7 +94,7 @@ export function SocialPage() {
         <div className="rounded-3xl border border-amber-300/35 bg-gradient-to-br from-zinc-800 via-zinc-900 to-black p-6 shadow-xl shadow-black/20 sm:p-8">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">Open to everyone</p>
           <h1 id="social-title" className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">The social page</h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-300">Share a thought or a photo, and join the conversation. Verified profiles can post, react, and comment.</p>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-300">Share a thought or photo. Verified members post under their profile; guests can choose a public display name.</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <button type="button" onClick={() => setComposerOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-yellow-300 to-amber-400 px-5 text-sm font-semibold text-zinc-950 transition hover:from-yellow-200 hover:to-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900">
               <MessageCircle className="size-4" aria-hidden="true" /> Share a thought
@@ -122,10 +135,19 @@ export function SocialPage() {
         <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold">Share with the community</DialogTitle>
-            <DialogDescription className="text-sm text-zinc-600">Write a thought, or add a photo. Your post will be public on this social page.</DialogDescription>
-            <p className="text-sm text-zinc-600">Posting requires a verified profile. <Link href="/social/account" className="font-semibold text-emerald-800 underline underline-offset-4">Sign in or create one</Link>.</p>
+            <DialogDescription className="text-sm text-zinc-600">Write a thought or add a photo. Posts are public on the social page.</DialogDescription>
+            <p className="text-sm text-zinc-600">Verified profiles post under their account. Guests can post with a display name. <Link href="/social/account" className="font-semibold text-emerald-800 underline underline-offset-4">Sign in or create a profile</Link>.</p>
           </DialogHeader>
           <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
+            {verifiedProfileName ? (
+              <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-950">Posting as <strong>{verifiedProfileName}</strong></p>
+            ) : (
+              <div>
+                <label htmlFor="social-display-name" className="mb-1.5 block text-sm font-medium">Display name</label>
+                <Input id="social-display-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={40} minLength={2} required autoComplete="nickname" placeholder="Your name on this post" aria-describedby="social-display-name-help" />
+                <p id="social-display-name-help" className="mt-1 text-xs text-zinc-500">This name is public. You do not need an account to post.</p>
+              </div>
+            )}
             <div>
               <label htmlFor="social-thought" className="mb-1.5 block text-sm font-medium">Your thought</label>
               <textarea id="social-thought" value={thought} onChange={(event) => setThought(event.target.value)} maxLength={2200} rows={5} required placeholder="What would you like to share?" className="w-full resize-y rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-sm leading-6 outline-none transition placeholder:text-zinc-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
@@ -140,7 +162,7 @@ export function SocialPage() {
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">{error}</p>}
             <div className="flex gap-3 pt-1">
               <Button type="button" variant="outline" onClick={() => setComposerOpen(false)} disabled={isSubmitting} className="flex-1 rounded-full">Cancel</Button>
-              <Button type="submit" disabled={!thought.trim() || isSubmitting} className="flex-1 rounded-full bg-emerald-800 text-white hover:bg-emerald-900 disabled:opacity-50">
+              <Button type="submit" disabled={!thought.trim() || (!verifiedProfileName && displayName.trim().length < 2) || isSubmitting} className="flex-1 rounded-full bg-emerald-800 text-white hover:bg-emerald-900 disabled:opacity-50">
                 {isSubmitting ? <><LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" />Sharing...</> : <><ImagePlus className="mr-2 size-4" aria-hidden="true" />Share post</>}
               </Button>
             </div>

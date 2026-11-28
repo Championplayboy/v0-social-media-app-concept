@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import useSWRInfinite from 'swr/infinite';
+import { createCommunityFeedPageKey } from '@/lib/community-feed-cache';
 import { ImagePlus, LoaderCircle, MessageCircle, Play, Send, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
@@ -46,11 +47,9 @@ interface CommunityFeedProps {
 export function CommunityFeed({ onCreatePost, publicSocial = false }: CommunityFeedProps) {
   const postsEndpoint = publicSocial ? '/api/social/posts' : '/api/posts';
   const interactionsEndpoint = publicSocial ? '/api/social/posts' : '/api/posts';
+  const getPageKey = createCommunityFeedPageKey(postsEndpoint);
   const { data, error, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite(
-    (pageIndex, previousPage) => {
-      if (previousPage && !previousPage.hasMore) return null;
-      return `${postsEndpoint}?limit=12&offset=${pageIndex * 12}`;
-    },
+    getPageKey,
     fetchPosts,
     { revalidateOnFocus: true, persistSize: true },
   );

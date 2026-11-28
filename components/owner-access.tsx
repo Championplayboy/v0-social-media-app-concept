@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import useSWR, { useSWRConfig } from 'swr';
+import { getCommunityFeedCacheKey } from '@/lib/community-feed-cache';
 
 interface OwnerSessionResponse {
   isOwner: boolean;
@@ -51,7 +52,7 @@ export function OwnerAccess({ darkBackground = false }: { darkBackground?: boole
       onClick={async () => {
         await fetch('/api/owner/session', { method: 'DELETE' });
         await mutate({ isOwner: false }, false);
-        await mutateCache((key) => typeof key === 'string' && key.startsWith('/api/posts?'));
+        await mutateCache(getCommunityFeedCacheKey('/api/posts'));
         router.refresh();
       }}
       className={`px-2 py-2.5 text-xs font-semibold transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${darkBackground ? 'text-white' : 'text-zinc-900'}`}
