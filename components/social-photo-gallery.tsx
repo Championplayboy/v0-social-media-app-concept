@@ -52,9 +52,11 @@ export function SocialPhotoGallery() {
             <button type="button" onClick={() => setActiveIndex(index)} aria-label={`View ${image.alt} full screen`} className="relative block aspect-[9/16] w-full overflow-hidden bg-zinc-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-amber-400">
               <Image src={image.src} alt={image.alt} fill unoptimized sizes="(max-width: 640px) 100vw, 560px" className="object-contain transition-transform duration-300 group-hover:scale-[1.02]" />
             </button>
-            <figcaption className="flex items-center justify-between gap-2 border-t border-zinc-700 px-3 py-2.5 text-xs font-medium text-zinc-200 sm:px-4">
-              <span>Spotlight photo</span>
-              <span aria-label={`Photo ${index + 1} of ${SOCIAL_HIGHLIGHTS.length}`} className="tabular-nums">{String(index + 1).padStart(2, '0')}</span>
+            <figcaption className="flex items-start justify-between gap-3 border-t border-zinc-700 px-3 py-3 sm:px-4">
+              <span className="bg-gradient-to-r from-yellow-100 via-amber-300 to-yellow-100 bg-clip-text text-sm font-semibold leading-6 text-transparent">
+                {image.alt}
+              </span>
+              <span aria-label={`Photo ${index + 1} of ${SOCIAL_HIGHLIGHTS.length}`} className="shrink-0 pt-0.5 text-xs font-medium tabular-nums text-amber-100/80">{String(index + 1).padStart(2, '0')}</span>
             </figcaption>
           </figure>
         ))}

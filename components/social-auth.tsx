@@ -18,10 +18,33 @@ export function SocialAuth() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmationEmail, setConfirmationEmail] = useState('');
+  const [verificationNotice, setVerificationNotice] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
   const [showEmail, setShowEmail] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+
+  async function handleResendVerification() {
+    setVerificationNotice('');
+    setIsResendingVerification(true);
+
+    try {
+      const result = await authClient.sendVerificationEmail({
+        email: confirmationEmail,
+        callbackURL: '/social/profile',
+      });
+      setVerificationNotice(
+        result.error
+          ? 'We could not send a new link. Please try again in a moment.'
+          : 'A fresh verification link is on its way. Check your inbox and spam folder.',
+      );
+    } catch {
+      setVerificationNotice('We could not send a new link. Please try again in a moment.');
+    } finally {
+      setIsResendingVerification(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,7 +53,7 @@ export function SocialAuth() {
 
     try {
       if (mode === 'sign-up') {
-        const result = await authClient.signUp.email({ name: name.trim(), email: email.trim(), password });
+        const result = await authClient.signUp.email({ name: name.trim(), email: email.trim(), password, callbackURL: '/social/profile' });
         if (result.error) {
           setError('We could not create your profile with those details. Try again or sign in to an existing account.');
           return;
@@ -61,11 +84,17 @@ export function SocialAuth() {
         </div>
         <h2 id="verification-title" className="text-xl font-semibold tracking-tight">Check your inbox</h2>
         <p className="mt-2 text-sm leading-6 text-zinc-600">
-          We sent a verification link to <strong className="break-all text-zinc-900">{confirmationEmail}</strong>. Verify your email before signing in or sharing a post.
+          We sent a verification link to <strong className="break-all text-zinc-900">{confirmationEmail}</strong>. Verify your email before signing in or sharing a post. Check your spam folder if you do not see it.
         </p>
-        <Button type="button" variant="outline" className="mt-6 rounded-full" onClick={() => { setConfirmationEmail(''); setMode('sign-in'); }}>
-          Back to sign in
-        </Button>
+        {verificationNotice && <p role="status" aria-live="polite" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900">{verificationNotice}</p>}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button type="button" disabled={isResendingVerification} onClick={() => void handleResendVerification()} className="rounded-full bg-emerald-700 text-white hover:bg-emerald-800">
+            {isResendingVerification ? 'Sending link…' : 'Resend verification email'}
+          </Button>
+          <Button type="button" variant="outline" className="rounded-full" onClick={() => { setConfirmationEmail(''); setVerificationNotice(''); setMode('sign-in'); }}>
+            Back to sign in
+          </Button>
+        </div>
       </section>
     );
   }
@@ -96,7 +125,7 @@ export function SocialAuth() {
         <div className="flex flex-col gap-2">
           <Label htmlFor="social-account-email">Email address</Label>
           <div className="relative">
-            <Input id="social-account-email" name="email" type={showEmail ? 'text' : 'password'} inputMode="email" autoComplete="email" pattern="[^\\s@]+@[^\\s@]+\\.[^\\s@]+" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required placeholder="you@example.com" className="pr-12" />
+            <Input id="social-account-email" name="email" type={showEmail ? 'email' : 'password'} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required placeholder="you@example.com" className="pr-12" />
             <button type="button" onClick={() => setShowEmail((visible) => !visible)} aria-label={showEmail ? 'Hide email address' : 'Show email address'} aria-pressed={!showEmail} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-zinc-500 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
               {showEmail ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
             </button>

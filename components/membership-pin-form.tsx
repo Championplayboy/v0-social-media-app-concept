@@ -55,7 +55,7 @@ export function MembershipPinForm() {
             required
             minLength={20}
             maxLength={128}
-            className="min-h-12 w-full rounded-xl border border-amber-200/40 bg-[#08251a] px-4 py-3 pr-12 text-sm text-white outline-none transition placeholder:text-emerald-100/40 focus:border-amber-300 focus:ring-2 focus:ring-amber-300/20"
+            className="min-h-12 w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 pr-12 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-500 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20"
             aria-describedby={error ? 'membership-pin-error' : undefined}
           />
           <button
