@@ -135,7 +135,7 @@ export function SocialProfile({ name, email, emailVerified, posts, profilePhotoU
                 <p className="mt-1 break-all text-sm text-zinc-600">{email}</p>
               </div>
             </div>
-            <Button type="button" variant="outline" disabled={isSigningOut} onClick={() => void handleSignOut()} className="min-h-10 rounded-full">
+            <Button type="button" variant="outline" disabled={isSigningOut} onClick={() => void handleSignOut()} className="min-h-10 rounded-full border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 hover:text-emerald-950">
               <LogOut data-icon="inline-start" aria-hidden="true" />
               {isSigningOut ? 'Signing out…' : 'Sign out'}
             </Button>
