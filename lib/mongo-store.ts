@@ -112,6 +112,21 @@ type OwnerAttemptDocument = {
   blockedUntil: Date | null;
 };
 
+type ProfileDocument = {
+  _id: string;
+  profilePhotoId?: string;
+  galleryPhotoIds?: string[];
+};
+
+type ProfileMediaDocument = {
+  _id: string;
+  ownerId: string;
+  kind: 'avatar' | 'gallery';
+  data: Buffer;
+  contentType: string;
+  createdAt: Date;
+};
+
 type PostReactionDocument = {
   _id: string;
   postId: string;
@@ -168,6 +183,7 @@ export async function getMongoDatabase() {
         await Promise.all([
           database.collection<PostDocument>('posts').createIndex({ createdAt: -1, _id: -1 }),
           database.collection<PostDocument>('posts').createIndex({ creatorAccountId: 1, createdAt: -1 }),
+          database.collection<ProfileMediaDocument>('profile_media').createIndex({ ownerId: 1, kind: 1, createdAt: -1 }),
           database.collection<UploadSessionDocument>('upload_sessions').createIndex({ completedPostId: 1 }),
           database.collection<UploadSessionDocument>('upload_sessions').createIndex({ expiresAt: 1, completedPostId: 1 }),
           database.collection<UploadChunkDocument>('upload_chunks').createIndex({ uploadId: 1, chunkIndex: 1 }, { unique: true }),
@@ -189,6 +205,8 @@ async function getCollections() {
   return {
     database,
     posts: database.collection<PostDocument>('posts'),
+    profiles: database.collection<ProfileDocument>('profiles'),
+    profileMedia: database.collection<ProfileMediaDocument>('profile_media'),
     sessions: database.collection<UploadSessionDocument>('upload_sessions'),
     chunks: database.collection<UploadChunkDocument>('upload_chunks'),
     attempts: database.collection<OwnerAttemptDocument>('owner_pin_attempts'),
@@ -268,6 +286,73 @@ export async function listMongoPublicSocialPostsByCreator(creatorAccountId: stri
     .limit(Math.min(Math.max(limit, 1), 50))
     .toArray();
   return documents.map(mapPost);
+}
+
+export async function getMongoProfile(ownerId: string) {
+  const { profiles } = await getCollections();
+  const profile = await profiles.findOne({ _id: ownerId });
+  return {
+    profilePhotoId: profile?.profilePhotoId ?? null,
+    galleryPhotoIds: profile?.galleryPhotoIds ?? [],
+  };
+}
+
+export async function addMongoProfilePhoto(input: {
+  ownerId: string;
+  kind: 'avatar' | 'gallery';
+  data: Buffer;
+  contentType: string;
+}) {
+  const { profiles, profileMedia } = await getCollections();
+  const mediaId = randomUUID();
+  const profile: ProfileDocument = { _id: input.ownerId, galleryPhotoIds: [] };
+  await profiles.updateOne({ _id: input.ownerId }, { $setOnInsert: profile }, { upsert: true });
+
+  if (input.kind === 'gallery') {
+    const reservation = await profiles.updateOne(
+      { _id: input.ownerId, $expr: { $lt: [{ $size: { $ifNull: ['$galleryPhotoIds', []] } }, 20] } },
+      { $push: { galleryPhotoIds: mediaId } },
+    );
+    if (!reservation.modifiedCount) return { full: true as const };
+  }
+
+  try {
+    await profileMedia.insertOne({
+      _id: mediaId,
+      ownerId: input.ownerId,
+      kind: input.kind,
+      data: Buffer.from(input.data),
+      contentType: input.contentType,
+      createdAt: new Date(),
+    });
+    if (input.kind === 'avatar') {
+      const previous = await profiles.findOneAndUpdate(
+        { _id: input.ownerId },
+        { $set: { profilePhotoId: mediaId } },
+        { returnDocument: 'before', projection: { profilePhotoId: 1 } },
+      );
+      if (previous?.profilePhotoId) await profileMedia.deleteOne({ _id: previous.profilePhotoId, ownerId: input.ownerId });
+    }
+    return { id: mediaId, full: false as const };
+  } catch (error) {
+    if (input.kind === 'gallery') await profiles.updateOne({ _id: input.ownerId }, { $pull: { galleryPhotoIds: mediaId } });
+    throw error;
+  }
+}
+
+export async function getMongoProfileMedia(ownerId: string, mediaId: string) {
+  const { profileMedia } = await getCollections();
+  const media = await profileMedia.findOne({ _id: mediaId, ownerId });
+  if (!media) return null;
+  return { data: asBuffer(media.data), contentType: media.contentType };
+}
+
+export async function deleteMongoProfileGalleryPhoto(ownerId: string, mediaId: string) {
+  const { profiles, profileMedia } = await getCollections();
+  const result = await profiles.updateOne({ _id: ownerId }, { $pull: { galleryPhotoIds: mediaId } });
+  if (!result.modifiedCount) return false;
+  await profileMedia.deleteOne({ _id: mediaId, ownerId, kind: 'gallery' });
+  return true;
 }
 
 export async function getMongoPost(id: string) {
