@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   const offset = Number.isFinite(offsetParam) ? Math.min(Math.max(offsetParam, 0), 5000) : 0;
 
   try {
-    const allPosts = (await listMongoPosts(5000, 0)).filter((post) => post.publicSocial && (post.contentType === 'text' || post.contentType === 'image'));
+    const allPosts = (await listMongoPosts(5000, 0)).filter((post) => post.publicSocial && ['text', 'image', 'video'].includes(post.contentType));
     const pagePosts = allPosts.slice(offset, offset + limit);
     const visitor = getOrCreateVisitorSession(request.cookies.get(VISITOR_SESSION_COOKIE)?.value);
     const memberSession = await auth.api.getSession({ headers: request.headers }).catch(() => null);

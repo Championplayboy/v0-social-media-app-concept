@@ -13,11 +13,12 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const maxVideoBytes = 700 * 1024 * 1024;
+const maxSocialOwnerVideoBytes = 2 * 1024 * 1024 * 1024;
 const chunkSize = s3UploadChunkSize;
 const uploadCooldownMs = 30 * 1000;
 const uploadCooldowns = new Map<string, number>();
 const uploadSchema = z.object({
-  totalSize: z.number().int().min(12).max(maxVideoBytes),
+  totalSize: z.number().int().min(12).max(maxSocialOwnerVideoBytes),
   displayName: z.string().trim().max(40).default(''),
   caption: z.string().trim().max(2200).default(''),
   publicSocial: z.boolean().default(false),
@@ -28,11 +29,19 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const parsed = uploadSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Choose an MP4 video between 12 bytes and 700 MB, and check the post details.' }, { status: 400 });
+    return NextResponse.json({ error: 'Choose an MP4 video between 12 bytes and 2 GB, and check the post details.' }, { status: 400 });
   }
 
-  if (parsed.data.publicSocial ? !isOwner : !isAuthorized) {
-    return NextResponse.json({ error: parsed.data.publicSocial ? 'Only the owner can publish videos to the free social page.' : 'Membership login is required to upload videos.' }, { status: 401 });
+  if (!isAuthorized) {
+    return NextResponse.json({ error: 'Owner or paid membership login is required to upload videos.' }, { status: 401 });
+  }
+
+  const maximumVideoBytes = parsed.data.publicSocial && isOwner ? maxSocialOwnerVideoBytes : maxVideoBytes;
+  if (parsed.data.totalSize > maximumVideoBytes) {
+    return NextResponse.json({ error: `This video exceeds the ${maximumVideoBytes === maxSocialOwnerVideoBytes ? '2 GB owner social' : '700 MB'} upload limit.` }, { status: 413 });
+  }
+  if (parsed.data.publicSocial && !isOwner && parsed.data.displayName.length < 2) {
+    return NextResponse.json({ error: 'Add a display name at least 2 characters long for your public video post.' }, { status: 400 });
   }
 
   const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
@@ -50,7 +59,7 @@ export async function POST(request: NextRequest) {
   const id = randomUUID();
   const uploadToken = randomUUID();
   const chunkCount = Math.ceil(parsed.data.totalSize / chunkSize);
-  const mediaKeyPrefix = getS3MediaPrefix(id);
+  const mediaKeyPrefix = getS3MediaPrefix(id, parsed.data.publicSocial);
 
   try {
     const expiredSessions = await listExpiredMongoUploadSessions();

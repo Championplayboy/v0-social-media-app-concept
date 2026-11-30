@@ -35,8 +35,8 @@ function getChunkKey(prefix: string, index: number) {
   return `${prefix}chunk-${String(index).padStart(6, '0')}.part`;
 }
 
-export function getS3MediaPrefix(id: string) {
-  return `community-media/${id}/`;
+export function getS3MediaPrefix(id: string, publicSocial = false) {
+  return `${publicSocial ? 'community-social-media' : 'community-media'}/${id}/`;
 }
 
 export async function putS3VideoChunk(prefix: string, index: number, data: Buffer) {

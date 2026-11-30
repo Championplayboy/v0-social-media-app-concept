@@ -12,6 +12,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const maxVideoBytes = 700 * 1024 * 1024;
+const maxSocialOwnerVideoBytes = 2 * 1024 * 1024 * 1024;
 const maxResponseBytes = 3 * 1024 * 1024;
 const idSchema = z.string().uuid();
 
@@ -74,8 +75,8 @@ function videoResponse(bytes: Buffer, size: number, range: VideoRange) {
   return new Response(bytes, { status, headers });
 }
 
-async function serveMongoVideo(request: Request, id: string, media: MongoMediaInfo) {
-  if (!media.size || media.size > maxVideoBytes) {
+async function serveMongoVideo(request: Request, id: string, media: MongoMediaInfo, maximumSize = maxVideoBytes) {
+  if (!media.size || media.size > maximumSize) {
     return NextResponse.json({ error: 'Video is unavailable.' }, { status: 404 });
   }
   const range = getVideoRange(request, media.size);
@@ -171,7 +172,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   let mongoError: unknown;
   try {
     const media = await getMongoMediaInfo(id);
-    if (!hasMemberAccess && !(media?.publicSocial && media.contentType === 'image')) {
+    if (!hasMemberAccess && !(media?.publicSocial && ['image', 'video'].includes(media.contentType))) {
       return NextResponse.json({ error: 'Membership login is required to view this media.' }, { status: 401 });
     }
     if (media?.contentType === 'image') {

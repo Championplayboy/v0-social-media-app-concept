@@ -12,6 +12,8 @@ interface UploadModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPostSuccess: (post: CommunityPost) => void;
+  publicSocial?: boolean;
+  ownerMode?: boolean;
 }
 
 const statusMessages: Record<UploadStatus, string> = {
@@ -36,7 +38,7 @@ function announceUploadStatus(status: UploadStatus) {
   window.speechSynthesis.speak(utterance);
 }
 
-export function UploadModal({ open, onOpenChange, onPostSuccess }: UploadModalProps) {
+export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = false, ownerMode = false }: UploadModalProps) {
   const mediaInputRef = useRef<HTMLInputElement>(null);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [displayName, setDisplayName] = useState('');
