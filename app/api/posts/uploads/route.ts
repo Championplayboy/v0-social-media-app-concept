@@ -20,18 +20,19 @@ const uploadSchema = z.object({
   totalSize: z.number().int().min(12).max(maxVideoBytes),
   displayName: z.string().trim().max(40).default(''),
   caption: z.string().trim().max(2200).default(''),
+  publicSocial: z.boolean().default(false),
 });
 
 export async function POST(request: NextRequest) {
-  const { isAuthorized, memberId } = getCommunityAccess(request.cookies);
-  if (!isAuthorized) {
-    return NextResponse.json({ error: 'Membership login is required to upload videos.' }, { status: 401 });
-  }
-
+  const { isOwner, isAuthorized, memberId } = getCommunityAccess(request.cookies);
   const body = await request.json().catch(() => null);
   const parsed = uploadSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: 'Choose an MP4 video between 12 bytes and 700 MB, and check the post details.' }, { status: 400 });
+  }
+
+  if (parsed.data.publicSocial ? !isOwner : !isAuthorized) {
+    return NextResponse.json({ error: parsed.data.publicSocial ? 'Only the owner can publish videos to the free social page.' : 'Membership login is required to upload videos.' }, { status: 401 });
   }
 
   const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
@@ -70,6 +71,7 @@ export async function POST(request: NextRequest) {
       storageProvider: 's3',
       mediaKeyPrefix,
       creatorMemberId: memberId ?? undefined,
+      publicSocial: parsed.data.publicSocial,
     });
     uploadCooldowns.set(ipAddress, now + uploadCooldownMs);
 

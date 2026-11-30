@@ -27,6 +27,7 @@ export type MongoUploadSession = {
   storageProvider?: 's3' | 'mongo';
   mediaKeyPrefix?: string;
   creatorMemberId?: string;
+  publicSocial?: boolean;
 };
 
 export type MongoMediaInfo = {
@@ -97,6 +98,7 @@ type UploadSessionDocument = {
   storageProvider?: 's3' | 'mongo';
   mediaKeyPrefix?: string;
   creatorMemberId?: string;
+  publicSocial?: boolean;
 };
 
 type UploadChunkDocument = {
@@ -244,6 +246,7 @@ function mapSession(document: UploadSessionDocument): MongoUploadSession {
     storageProvider: document.storageProvider,
     mediaKeyPrefix: document.mediaKeyPrefix,
     creatorMemberId: document.creatorMemberId,
+    publicSocial: document.publicSocial,
   };
 }
 
@@ -417,6 +420,7 @@ export async function createMongoUploadSession(input: {
   storageProvider: 's3' | 'mongo';
   mediaKeyPrefix?: string;
   creatorMemberId?: string;
+  publicSocial?: boolean;
 }) {
   const { sessions } = await getCollections();
   await sessions.insertOne({
@@ -432,6 +436,7 @@ export async function createMongoUploadSession(input: {
     storageProvider: input.storageProvider,
     mediaKeyPrefix: input.mediaKeyPrefix,
     creatorMemberId: input.creatorMemberId,
+    publicSocial: input.publicSocial,
   });
 }
 
@@ -524,6 +529,7 @@ export async function completeMongoUpload(id: string, uploadToken: string, s3Upl
         mediaChunkSize: uploadSession.storageProvider === 's3' ? uploadSession.chunkSize : undefined,
         videoSize: uploadSession.storageProvider === 's3' ? uploadSession.totalSize : undefined,
         creatorMemberId: uploadSession.creatorMemberId,
+        publicSocial: uploadSession.publicSocial,
       };
       await posts.insertOne(postDocument, { session: transaction });
       await sessions.updateOne({ _id: id, uploadToken }, { $set: { completedPostId: postId } }, { session: transaction });
