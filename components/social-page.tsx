@@ -3,20 +3,32 @@
 import { useRef, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ImagePlus, LoaderCircle, MessageCircle, Music2 } from 'lucide-react';
-import { useSWRConfig } from 'swr';
+import { Clapperboard, ImagePlus, LoaderCircle, MessageCircle, Music2 } from 'lucide-react';
+import useSWR, { useSWRConfig } from 'swr';
 import { CommunityFeed } from '@/components/community-feed';
 import { getCommunityFeedCacheKey } from '@/lib/community-feed-cache';
 import { SocialMembershipAds } from '@/components/social-membership-ads';
 import { SocialPhotoGallery } from '@/components/social-photo-gallery';
+import { UploadModal } from '@/components/upload-modal';
 import { FREE_PAGE_PLAYLIST, MusicPlayer } from '@/components/music-player';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { authClient } from '@/lib/auth-client';
 
+async function fetchSocialVideoAccess() {
+  const [ownerResponse, memberResponse] = await Promise.all([
+    fetch('/api/owner/session', { cache: 'no-store' }),
+    fetch('/api/membership/access', { cache: 'no-store' }),
+  ]);
+  if (!ownerResponse.ok || !memberResponse.ok) throw new Error('Could not check video posting access.');
+  const [ownerSession, membershipSession] = await Promise.all([ownerResponse.json(), memberResponse.json()]);
+  return { isOwner: Boolean(ownerSession.isOwner), isMember: Boolean(membershipSession.isMember) };
+}
+
 export function SocialPage() {
   const [composerOpen, setComposerOpen] = useState(false);
+  const [videoComposerOpen, setVideoComposerOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [thought, setThought] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -25,6 +37,7 @@ export function SocialPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const { mutate } = useSWRConfig();
+  const { data: videoAccess, isLoading: isCheckingVideoAccess } = useSWR('social-video-upload-access', fetchSocialVideoAccess, { revalidateOnFocus: true });
   const { data: session } = authClient.useSession();
   const verifiedProfileName = session?.user.emailVerified ? session.user.name : null;
 
@@ -102,6 +115,20 @@ export function SocialPage() {
             <button type="button" onClick={() => setMusicOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-zinc-300/60 bg-zinc-700 px-5 text-sm font-semibold text-zinc-50 transition hover:bg-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900">
               <Music2 className="size-4 text-amber-300" aria-hidden="true" /> Free page playlist
             </button>
+            {videoAccess?.isOwner || videoAccess?.isMember ? (
+              <button type="button" onClick={() => setVideoComposerOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-amber-300/50 bg-zinc-800 px-5 text-sm font-semibold text-amber-100 transition hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900">
+                <Clapperboard className="size-4" aria-hidden="true" /> Post a video
+              </button>
+            ) : isCheckingVideoAccess ? (
+              <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-zinc-700 px-5 text-sm text-zinc-400" role="status">Checking video access...</span>
+            ) : (
+              <>
+                <Link href="/membership" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-amber-300/50 bg-zinc-800 px-5 text-sm font-semibold text-amber-100 transition hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900">
+                  <Clapperboard className="size-4" aria-hidden="true" /> Member video access
+                </Link>
+                <Link href="/owner/login" className="inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">Owner sign in</Link>
+              </>
+            )}
           </div>
           <p className="mt-3 text-xs text-zinc-400">Music starts when you press play; browsers block autoplay with sound.</p>
         </div>
@@ -130,6 +157,13 @@ export function SocialPage() {
       <CommunityFeed publicSocial onCreatePost={() => setComposerOpen(true)} />
       <SocialMembershipAds />
       <MusicPlayer isVisible={musicOpen} onClose={() => setMusicOpen(false)} playlist={FREE_PAGE_PLAYLIST} />
+      <UploadModal
+        open={videoComposerOpen}
+        onOpenChange={setVideoComposerOpen}
+        onPostSuccess={() => void mutate(getCommunityFeedCacheKey('/api/social/posts'))}
+        publicSocial
+        ownerMode={Boolean(videoAccess?.isOwner)}
+      />
 
       <Dialog open={composerOpen} onOpenChange={(open) => { setComposerOpen(open); if (!open && !isSubmitting) setError(null); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">

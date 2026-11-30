@@ -11,7 +11,7 @@ import { z } from 'zod';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const maxVideoBytes = 700 * 1024 * 1024;
+const maxVideoBytes = 1_500 * 1024 * 1024;
 const maxSocialOwnerVideoBytes = 2 * 1024 * 1024 * 1024;
 const maxResponseBytes = 3 * 1024 * 1024;
 const idSchema = z.string().uuid();
@@ -188,7 +188,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         },
       });
     }
-    if (media) return await serveMongoVideo(request, id, media);
+    if (media) {
+      const maximumSize = media.publicSocial ? maxSocialOwnerVideoBytes : maxVideoBytes;
+      return await serveMongoVideo(request, id, media, maximumSize);
+    }
   } catch (error) {
     mongoError = error;
   }

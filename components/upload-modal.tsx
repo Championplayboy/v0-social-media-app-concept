@@ -48,7 +48,8 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
   const [uploadedBytes, setUploadedBytes] = useState(0);
   const [uploadStatus, setUploadStatus] = useState<UploadStatus | null>(null);
   const [isStatusDismissed, setIsStatusDismissed] = useState(false);
-  const maxUploadVideoBytes = 700 * 1024 * 1024;
+  const maxUploadVideoBytes = publicSocial && ownerMode ? 2 * 1024 * 1024 * 1024 : 1_500 * 1024 * 1024;
+  const maxUploadVideoLabel = publicSocial && ownerMode ? '2 GB' : '1,500 MB';
   const maxUploadImageBytes = 4 * 1024 * 1024;
   const uploadChunkConcurrency = 3;
 
@@ -77,8 +78,12 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
       setError('Choose a JPG, PNG, WebP, or MP4 file.');
       return;
     }
+    if (publicSocial && mediaFile.type !== 'video/mp4') {
+      setError('Choose an MP4 video for the public social page.');
+      return;
+    }
     if (mediaFile.type === 'video/mp4' && mediaFile.size > maxUploadVideoBytes) {
-      setError('Choose an MP4 video that is 700 MB or smaller.');
+      setError(`Choose an MP4 video that is ${maxUploadVideoLabel} or smaller.`);
       return;
     }
 
@@ -114,6 +119,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
           totalSize: mediaFile.size,
           displayName: displayName.trim(),
           caption: caption.trim(),
+          publicSocial,
         }),
       });
       const upload = await startResponse.json().catch(() => null);
@@ -163,8 +169,8 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
       onPostSuccess(result.post as CommunityPost);
       resetForm();
       onOpenChange(false);
-    } catch {
-      const message = 'Something went wrong while uploading your post. Please try again.';
+    } catch (uploadError) {
+      const message = uploadError instanceof Error ? uploadError.message : 'Something went wrong while uploading your post. Please try again.';
       setError(message);
       setUploadStatus('error');
       setIsStatusDismissed(false);
@@ -186,19 +192,19 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
       <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && handleClose()}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">Create a post</DialogTitle>
-            <DialogDescription className="text-sm text-zinc-600">Share a photo or video with your community.</DialogDescription>
+            <DialogTitle className="text-xl font-semibold">{publicSocial ? 'Post a video to social media' : 'Create a post'}</DialogTitle>
+            <DialogDescription className="text-sm text-zinc-600">{publicSocial ? `Share an MP4 video publicly. Maximum file size: ${maxUploadVideoLabel}.` : 'Share a photo or video with your community.'}</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">Choose a JPG, PNG, WebP photo or MP4 video, add a name and caption, then share it with the members. Video uploads can continue while you browse. Keep this page open until upload finishes.</p>
-              <label htmlFor="media-file" className="text-sm font-medium">Photo or video</label>
+              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">{publicSocial ? `Choose an MP4 video up to ${maxUploadVideoLabel}. Long-video file size depends on its encoding and quality. Keep this page open until upload finishes.` : 'Choose a JPG, PNG, WebP photo or MP4 video, add a name and caption, then share it with the members. Video uploads can continue while you browse. Keep this page open until upload finishes.'}</p>
+              <label htmlFor="media-file" className="text-sm font-medium">{publicSocial ? 'MP4 video' : 'Photo or video'}</label>
               <input
                 id="media-file"
                 ref={mediaInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4"
+                accept={publicSocial ? 'video/mp4,.mp4' : 'image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4'}
                 aria-describedby="video-upload-help"
                 disabled={isUploading}
                 onChange={(event) => {
@@ -207,7 +213,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
                   if (file && file.size > maxSize) {
                     event.currentTarget.value = '';
                     setMediaFile(null);
-                    setError(file.type.startsWith('image/') ? 'Choose a photo that is 4 MB or smaller.' : 'Choose an MP4 video that is 700 MB or smaller.');
+                    setError(file.type.startsWith('image/') ? 'Choose a photo that is 4 MB or smaller.' : `Choose an MP4 video that is ${maxUploadVideoLabel} or smaller.`);
                     return;
                   }
                   setMediaFile(file);
@@ -215,14 +221,18 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
                 }}
                 className="block w-full cursor-pointer rounded-xl border border-zinc-300 bg-white text-sm text-zinc-700 file:mr-4 file:border-0 file:bg-emerald-50 file:px-4 file:py-3 file:font-semibold file:text-emerald-900 hover:file:bg-emerald-100 disabled:opacity-50"
               />
-              {mediaFile && <p className="text-xs text-zinc-600">Selected: {mediaFile.name} · {(mediaFile.size / (1024 * 1024)).toFixed(1)} MB of {mediaFile.type.startsWith('image/') ? '4 MB' : '700 MB'}</p>}
+              {mediaFile && <p className="text-xs text-zinc-600">Selected: {mediaFile.name} · {(mediaFile.size / (1024 * 1024)).toFixed(1)} MB of {mediaFile.type.startsWith('image/') ? '4 MB' : maxUploadVideoLabel}</p>}
             </div>
 
             <div className="flex flex-col gap-3">
-              <div>
-                <label htmlFor="post-name" className="mb-1.5 block text-sm font-medium">Display name <span className="font-normal text-zinc-500">(optional)</span></label>
-                <input id="post-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={40} placeholder="Visitor's post" className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-zinc-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
-              </div>
+              {publicSocial && ownerMode ? (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-950">Posting publicly as Championbandwagon.</p>
+              ) : (
+                <div>
+                  <label htmlFor="post-name" className="mb-1.5 block text-sm font-medium">Display name <span className="font-normal text-zinc-500">{publicSocial ? '(required)' : '(optional)'}</span></label>
+                  <input id="post-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={40} minLength={publicSocial ? 2 : undefined} required={publicSocial} placeholder="Your name on this post" className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-zinc-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
+                </div>
+              )}
               <div>
                 <label htmlFor="post-caption" className="mb-1.5 block text-sm font-medium">Caption <span className="font-normal text-zinc-500">(optional)</span></label>
                 <textarea id="post-caption" value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Add a caption to your post" className="w-full resize-y rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-zinc-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
@@ -248,7 +258,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
             <div className="flex gap-3 pt-1">
               <Button type="button" variant="outline" onClick={handleClose} className="flex-1 rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100 hover:text-zinc-950">{isUploading ? 'Hide upload' : 'Cancel'}</Button>
               <Button type="submit" disabled={!mediaFile || isUploading} className="flex-1 rounded-full bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50">
-                {isUploading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Uploading...</> : <><Upload className="mr-2 h-4 w-4" aria-hidden="true" />Upload &amp; share</>}
+                {isUploading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Uploading...</> : <><Upload className="mr-2 h-4 w-4" aria-hidden="true" />{publicSocial ? 'Share public video' : 'Upload & share'}</>}
               </Button>
             </div>
           </form>

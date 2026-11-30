@@ -54,12 +54,12 @@ export async function GET(request: NextRequest) {
     const memberSession = await auth.api.getSession({ headers: request.headers }).catch(() => null);
     const viewerId = memberSession?.user.emailVerified ? memberSession.user.id : visitor.visitorId;
     const summaries = await getMongoPostInteractionSummaries(pagePosts.map((post) => post.id), viewerId);
-    const { isOwner } = getCommunityAccess(request.cookies);
+    const { isOwner, memberId } = getCommunityAccess(request.cookies);
     const response = NextResponse.json({
-      posts: pagePosts.map(({ creatorMemberId: _creatorMemberId, creatorAccountId: _creatorAccountId, publicSocial: _publicSocial, ...post }) => ({
+      posts: pagePosts.map(({ creatorMemberId, creatorAccountId: _creatorAccountId, publicSocial: _publicSocial, ...post }) => ({
         ...post,
         ...summaries[post.id],
-        canDelete: isOwner,
+        canDelete: isOwner || Boolean(memberId && creatorMemberId === memberId),
       })),
       hasMore: allPosts.length > offset + limit,
       isOwner,

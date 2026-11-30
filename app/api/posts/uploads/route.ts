@@ -12,7 +12,7 @@ import { getCommunityAccess } from '@/lib/community-access';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const maxVideoBytes = 700 * 1024 * 1024;
+const maxVideoBytes = 1_500 * 1024 * 1024;
 const maxSocialOwnerVideoBytes = 2 * 1024 * 1024 * 1024;
 const chunkSize = s3UploadChunkSize;
 const uploadCooldownMs = 30 * 1000;
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const parsed = uploadSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Choose an MP4 video between 12 bytes and 2 GB, and check the post details.' }, { status: 400 });
+    return NextResponse.json({ error: 'Check the MP4 video size and post details.' }, { status: 400 });
   }
 
   if (!isAuthorized) {
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
 
   const maximumVideoBytes = parsed.data.publicSocial && isOwner ? maxSocialOwnerVideoBytes : maxVideoBytes;
   if (parsed.data.totalSize > maximumVideoBytes) {
-    return NextResponse.json({ error: `This video exceeds the ${maximumVideoBytes === maxSocialOwnerVideoBytes ? '2 GB owner social' : '700 MB'} upload limit.` }, { status: 413 });
+    return NextResponse.json({ error: `This video exceeds the ${maximumVideoBytes === maxSocialOwnerVideoBytes ? '2 GB owner social' : '1,500 MB'} upload limit.` }, { status: 413 });
   }
   if (parsed.data.publicSocial && !isOwner && parsed.data.displayName.length < 2) {
     return NextResponse.json({ error: 'Add a display name at least 2 characters long for your public video post.' }, { status: 400 });
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     await createMongoUploadSession({
       id,
       uploadToken,
-      displayName: parsed.data.displayName,
+      displayName: parsed.data.publicSocial && isOwner ? 'Championbandwagon' : parsed.data.displayName,
       caption: parsed.data.caption,
       totalSize: parsed.data.totalSize,
       chunkSize,
