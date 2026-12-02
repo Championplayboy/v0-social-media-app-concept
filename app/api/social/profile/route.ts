@@ -5,6 +5,7 @@ import {
   addMongoProfilePhoto,
   deleteMongoProfileGalleryPhoto,
   getMongoProfile,
+  reserveMonthlyUploadBytes,
 } from '@/lib/mongo-store';
 
 export const runtime = 'nodejs';
@@ -64,6 +65,9 @@ export async function POST(request: NextRequest) {
   if (!hasValidSignature(file.type, data)) return NextResponse.json({ error: 'This file does not appear to be a valid image.' }, { status: 415 });
 
   try {
+    if (!await reserveMonthlyUploadBytes(Math.max(file.size, Number.isSafeInteger(contentLength) ? contentLength : 0))) {
+      return NextResponse.json({ error: 'The monthly upload allowance has been reached. Please try again next month.' }, { status: 429, headers: { 'Cache-Control': 'no-store' } });
+    }
     const saved = await addMongoProfilePhoto({ ownerId: user.id, kind, data, contentType: file.type });
     if (saved.full) return NextResponse.json({ error: 'Your gallery can hold up to 20 photos. Remove one before adding another.' }, { status: 409 });
     return NextResponse.json({ id: saved.id, url: `/api/social/profile/media/${saved.id}` }, { status: 201, headers: { 'Cache-Control': 'no-store' } });

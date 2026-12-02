@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { createMongoPost, getMongoPostInteractionSummaries, listMongoPosts } from '@/lib/mongo-store';
+import { createMongoPost, getMongoPostInteractionSummaries, listMongoPosts, reserveMonthlyUploadBytes } from '@/lib/mongo-store';
 import { auth } from '@/lib/auth';
 import { getCommunityAccess } from '@/lib/community-access';
 import { getOrCreateVisitorSession, VISITOR_SESSION_COOKIE, VISITOR_SESSION_MAX_AGE_SECONDS } from '@/lib/visitor-session';
@@ -115,6 +115,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    if (file instanceof File && !await reserveMonthlyUploadBytes(Math.max(file.size, Number.isSafeInteger(contentLength) ? contentLength : 0))) {
+      return NextResponse.json({ error: 'The monthly upload allowance has been reached. Please try again next month.' }, { status: 429, headers: { 'Cache-Control': 'no-store' } });
+    }
     const imageBytes = file instanceof File ? Buffer.from(await file.arrayBuffer()) : null;
     if (file instanceof File && !hasValidImageSignature(file.type, imageBytes!)) {
       return NextResponse.json({ error: 'This file does not appear to be a valid image.' }, { status: 415 });

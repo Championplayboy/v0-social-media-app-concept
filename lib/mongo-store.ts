@@ -202,6 +202,33 @@ export async function getMongoDatabase() {
   return mongoGlobals.mongoDatabasePromise;
 }
 
+const MONTHLY_UPLOAD_LIMIT_BYTES = 8_000_000_000;
+
+export async function hasMonthlyUploadCapacity(bytes: number) {
+  if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > MONTHLY_UPLOAD_LIMIT_BYTES) return false;
+  const database = await getMongoDatabase();
+  const counters = database.collection<{ _id: string; bytes: number }>('monthly_upload_usage');
+  const counter = await counters.findOne({ _id: new Date().toISOString().slice(0, 7) });
+  return (counter?.bytes ?? 0) + bytes <= MONTHLY_UPLOAD_LIMIT_BYTES;
+}
+
+export async function reserveMonthlyUploadBytes(bytes: number) {
+  if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > MONTHLY_UPLOAD_LIMIT_BYTES) return false;
+  const database = await getMongoDatabase();
+  const counters = database.collection<{ _id: string; bytes: number }>('monthly_upload_usage');
+  const month = new Date().toISOString().slice(0, 7);
+  try {
+    await counters.updateOne({ _id: month }, { $setOnInsert: { bytes: 0 } }, { upsert: true });
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === 11000)) throw error;
+  }
+  const result = await counters.updateOne(
+    { _id: month, bytes: { $lte: MONTHLY_UPLOAD_LIMIT_BYTES - bytes } },
+    { $inc: { bytes } },
+  );
+  return result.modifiedCount === 1;
+}
+
 async function getCollections() {
   const database = await getMongoDatabase();
   return {

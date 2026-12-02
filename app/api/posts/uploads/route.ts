@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   createMongoUploadSession,
   deleteExpiredMongoUploadSession,
+  hasMonthlyUploadCapacity,
   listExpiredMongoUploadSessions,
 } from '@/lib/mongo-store';
 import { deleteS3MediaPrefix, getS3MediaPrefix, s3UploadChunkSize } from '@/lib/s3-media-store';
@@ -62,6 +63,9 @@ export async function POST(request: NextRequest) {
   const mediaKeyPrefix = getS3MediaPrefix(id, parsed.data.publicSocial);
 
   try {
+    if (!await hasMonthlyUploadCapacity(parsed.data.totalSize)) {
+      return NextResponse.json({ error: 'This video exceeds the remaining monthly upload allowance. Please try a smaller video or try again next month.' }, { status: 429, headers: { 'Cache-Control': 'no-store' } });
+    }
     const expiredSessions = await listExpiredMongoUploadSessions();
     for (const expiredSession of expiredSessions) {
       if (expiredSession.mediaKeyPrefix) await deleteS3MediaPrefix(expiredSession.mediaKeyPrefix);

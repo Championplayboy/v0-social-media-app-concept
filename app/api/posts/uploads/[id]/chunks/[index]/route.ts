@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getMongoUploadSession, saveMongoUploadChunk } from '@/lib/mongo-store';
+import { getMongoUploadSession, reserveMonthlyUploadBytes, saveMongoUploadChunk } from '@/lib/mongo-store';
 import { putS3VideoChunk } from '@/lib/s3-media-store';
 import { getCommunityAccess } from '@/lib/community-access';
 
@@ -43,6 +43,10 @@ export async function PUT(
     const contentLength = Number(request.headers.get('content-length') ?? 0);
     if (contentLength > maxChunkSize || (contentLength > 0 && contentLength !== expectedSize)) {
       return NextResponse.json({ error: 'The video chunk has an invalid size.' }, { status: 413 });
+    }
+
+    if (!await reserveMonthlyUploadBytes(expectedSize)) {
+      return NextResponse.json({ error: 'The monthly upload allowance has been reached. Please try again next month.' }, { status: 429, headers: { 'Cache-Control': 'no-store' } });
     }
 
     const chunkData = Buffer.from(await request.arrayBuffer());

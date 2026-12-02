@@ -51,7 +51,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
   const maxUploadVideoBytes = publicSocial && ownerMode ? 2 * 1024 * 1024 * 1024 : 1_500 * 1024 * 1024;
   const maxUploadVideoLabel = publicSocial && ownerMode ? '2 GB' : '1,500 MB';
   const maxUploadImageBytes = 4 * 1024 * 1024;
-  const uploadChunkConcurrency = 3;
+  const uploadBytesPerSecond = 1_000_000;
 
   const resetForm = () => {
     setMediaFile(null);
@@ -128,29 +128,26 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
       }
 
       let completedBytes = 0;
-      for (let firstIndex = 0; firstIndex < upload.chunkCount; firstIndex += uploadChunkConcurrency) {
-        const chunkIndexes = Array.from(
-          { length: Math.min(uploadChunkConcurrency, upload.chunkCount - firstIndex) },
-          (_, offset) => firstIndex + offset,
-        );
-        await Promise.all(chunkIndexes.map(async (chunkIndex: number) => {
-          const start = chunkIndex * upload.chunkSize;
-          const chunk = mediaFile.slice(start, Math.min(start + upload.chunkSize, mediaFile.size));
-          const chunkResponse = await fetch(`/api/posts/uploads/${upload.uploadId}/chunks/${chunkIndex}`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/octet-stream',
-              Authorization: `Bearer ${upload.uploadToken}`,
-            },
-            body: chunk,
-          });
-          const chunkResult = await chunkResponse.json().catch(() => null);
-          if (!chunkResponse.ok || !chunkResult) {
-            throw new Error(chunkResult?.error ?? `Uploading video part ${chunkIndex + 1} failed with HTTP ${chunkResponse.status}. Please retry.`);
-          }
-          completedBytes += chunk.size;
-          setUploadedBytes(completedBytes);
-        }));
+      const uploadStartedAt = performance.now();
+      for (let chunkIndex = 0; chunkIndex < upload.chunkCount; chunkIndex++) {
+        const start = chunkIndex * upload.chunkSize;
+        const chunk = mediaFile.slice(start, Math.min(start + upload.chunkSize, mediaFile.size));
+        const chunkResponse = await fetch(`/api/posts/uploads/${upload.uploadId}/chunks/${chunkIndex}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            Authorization: `Bearer ${upload.uploadToken}`,
+          },
+          body: chunk,
+        });
+        const chunkResult = await chunkResponse.json().catch(() => null);
+        if (!chunkResponse.ok || !chunkResult) {
+          throw new Error(chunkResult?.error ?? `Uploading video part ${chunkIndex + 1} failed with HTTP ${chunkResponse.status}. Please retry.`);
+        }
+        completedBytes += chunk.size;
+        setUploadedBytes(completedBytes);
+        const waitMs = completedBytes / uploadBytesPerSecond * 1000 - (performance.now() - uploadStartedAt);
+        if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
       }
 
       setUploadStatus('processing');

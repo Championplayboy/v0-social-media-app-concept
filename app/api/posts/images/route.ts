@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCommunityAccess } from '@/lib/community-access';
-import { createMongoPost } from '@/lib/mongo-store';
+import { createMongoPost, reserveMonthlyUploadBytes } from '@/lib/mongo-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -55,6 +55,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    if (!await reserveMonthlyUploadBytes(contentLength)) {
+      return NextResponse.json({ error: 'The monthly upload allowance has been reached. Please try again next month.' }, { status: 429, headers: { 'Cache-Control': 'no-store' } });
+    }
     const imageData = Buffer.from(await file.arrayBuffer());
     if (!hasValidImageSignature(file.type, imageData)) {
       return NextResponse.json({ error: 'This file does not appear to be a valid image.' }, { status: 415 });
