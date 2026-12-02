@@ -46,7 +46,7 @@ function isSameOrigin(request: NextRequest) {
 
 async function getPublicSocialPost(id: string) {
   const post = await getMongoPost(id);
-  return post?.publicSocial && (post.contentType === 'image' || post.contentType === 'text') ? post : null;
+  return post?.publicSocial && ['image', 'text', 'video'].includes(post.contentType) ? post : null;
 }
 
 export async function GET(request: NextRequest, context: RouteContext) {

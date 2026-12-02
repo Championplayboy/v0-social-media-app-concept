@@ -190,7 +190,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
         <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold">{publicSocial ? 'Post a video to social media' : 'Create a post'}</DialogTitle>
-            <DialogDescription className="text-sm text-zinc-600">{publicSocial ? `Share an MP4 video publicly. Maximum file size: ${maxUploadVideoLabel}.` : 'Share a photo or video with your community.'}</DialogDescription>
+            <DialogDescription className="text-sm text-zinc-600">{publicSocial ? `Your video will be visible to everyone on the free social page and in the membership feed. Maximum file size: ${maxUploadVideoLabel}.` : 'Share a photo or video with your community.'}</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">

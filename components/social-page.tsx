@@ -160,7 +160,10 @@ export function SocialPage() {
       <UploadModal
         open={videoComposerOpen}
         onOpenChange={setVideoComposerOpen}
-        onPostSuccess={() => void mutate(getCommunityFeedCacheKey('/api/social/posts'))}
+        onPostSuccess={() => void Promise.allSettled([
+          mutate(getCommunityFeedCacheKey('/api/social/posts')),
+          mutate(getCommunityFeedCacheKey('/api/posts')),
+        ])}
         publicSocial
         ownerMode={Boolean(videoAccess?.isOwner)}
       />

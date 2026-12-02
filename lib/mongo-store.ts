@@ -308,6 +308,13 @@ export async function listMongoPosts(limit: number, offset: number) {
   return documents.map(mapPost);
 }
 
+export async function listMongoPublicSocialPosts(limit: number, offset: number) {
+  const { posts } = await getCollections();
+  const documents = await posts.find({ publicSocial: true, contentType: { $in: ['text', 'image', 'video'] } })
+    .sort({ createdAt: -1, _id: -1 }).skip(offset).limit(limit).toArray();
+  return documents.map(mapPost);
+}
+
 export async function listMongoPublicSocialPostsByCreator(creatorAccountId: string, limit = 20) {
   const { posts } = await getCollections();
   const documents = await posts

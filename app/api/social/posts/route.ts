@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { createMongoPost, getMongoPostInteractionSummaries, listMongoPosts, reserveMonthlyUploadBytes } from '@/lib/mongo-store';
+import { createMongoPost, getMongoPostInteractionSummaries, listMongoPublicSocialPosts, reserveMonthlyUploadBytes } from '@/lib/mongo-store';
 import { auth } from '@/lib/auth';
 import { getCommunityAccess } from '@/lib/community-access';
 import { getOrCreateVisitorSession, VISITOR_SESSION_COOKIE, VISITOR_SESSION_MAX_AGE_SECONDS } from '@/lib/visitor-session';
@@ -44,12 +44,12 @@ function requestIsSameOrigin(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const limitParam = Number(request.nextUrl.searchParams.get('limit') ?? '12');
   const offsetParam = Number(request.nextUrl.searchParams.get('offset') ?? '0');
-  const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 30) : 12;
-  const offset = Number.isFinite(offsetParam) ? Math.min(Math.max(offsetParam, 0), 5000) : 0;
+  const limit = Number.isFinite(limitParam) ? Math.min(Math.max(Math.floor(limitParam), 1), 30) : 12;
+  const offset = Number.isFinite(offsetParam) ? Math.min(Math.max(Math.floor(offsetParam), 0), 5000) : 0;
 
   try {
-    const allPosts = (await listMongoPosts(5000, 0)).filter((post) => post.publicSocial && ['text', 'image', 'video'].includes(post.contentType));
-    const pagePosts = allPosts.slice(offset, offset + limit);
+    const allPosts = await listMongoPublicSocialPosts(limit + 1, offset);
+    const pagePosts = allPosts.slice(0, limit);
     const visitor = getOrCreateVisitorSession(request.cookies.get(VISITOR_SESSION_COOKIE)?.value);
     const memberSession = await auth.api.getSession({ headers: request.headers }).catch(() => null);
     const viewerId = memberSession?.user.emailVerified ? memberSession.user.id : visitor.visitorId;
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
         ...summaries[post.id],
         canDelete: isOwner || Boolean(memberId && creatorMemberId === memberId),
       })),
-      hasMore: allPosts.length > offset + limit,
+      hasMore: allPosts.length > limit,
       isOwner,
     }, { headers: { 'Cache-Control': 'private, no-store' } });
     return setVisitorCookie(response, visitor.cookieValue);

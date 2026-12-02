@@ -175,7 +175,7 @@ export function CommunityFeed({ onCreatePost, publicSocial = false }: CommunityF
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">{publicSocial ? 'Community conversation' : 'Green💚Friday Jeraniushow🏠ofda🌟✨⭐S'}</p>
             <FeedTitle className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{publicSocial ? 'Latest posts' : 'Community feed'}</FeedTitle>
-            <p className="mt-2 text-sm text-zinc-600">{publicSocial ? 'Thoughts and photos shared by the community.' : 'See what members are sharing.'}</p>
+            <p className="mt-2 text-sm text-zinc-600">{publicSocial ? 'Thoughts, photos, and public videos shared by the community.' : 'See what members are sharing, including public social videos.'}</p>
           </div>
           <button onClick={onCreatePost} className="inline-flex shrink-0 items-center gap-2 px-2 py-3 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
             <ImagePlus className="h-4 w-4" aria-hidden="true" />
