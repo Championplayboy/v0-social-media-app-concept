@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { SOCIAL_HIGHLIGHTS } from '@/components/social-photo-gallery';
 import {
@@ -39,29 +39,67 @@ const AD_IMAGES = [
 
 const PROMO_MESSAGE = 'Hey, it is DjHotty2fyre. Want more ways to share your highlights? Membership brings expanded video posting, member-only reels, and more ways to join the Championbandwagon community. Every post still follows our community guidelines. Come join the fun.';
 
+const PROMOTIONS = [
+  {
+    id: 'social-one', minutes: 1, tier: 'Social video access · $25',
+    title: 'Your highlights belong here',
+    description: 'A $25 option for posting videos on the free social page is planned. Social-only video access is not available yet.',
+    image: { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261114_180419-o7tyGrepSBHRdSkq8gofboYjUJYzK9.jpg', alt: 'A woman in a white outfit standing in front of a mirror' },
+    audio: '/ad-track-1.mp3', planned: true,
+  },
+  {
+    id: 'social-two', minutes: 3, tier: 'Social video access · $25',
+    title: 'Get ready to share your story',
+    description: 'The planned $25 social option is for sharing video on the free community page. This access tier is not available yet.',
+    image: { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261128_022408-uGg7vu2hKxHOy8MGfRMHqvIhXijQlR.jpg', alt: 'A woman in a patterned dress posing indoors' },
+    audio: '/ad-track-2.mp3', planned: true,
+  },
+  {
+    id: 'premium-one', minutes: 6, tier: 'Premium membership · $100',
+    title: 'More to watch. More to share.',
+    description: 'Explore member-only videos and upload your own videos to the premium feed or the free social page.',
+    image: { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20261108_020148-L88zs5cpRsOGYyDb9lEASxyn6zCdpD.jpg', alt: 'Champion lettering under blue spotlights' },
+    audio: '/ad-track-3.mp3', planned: false,
+  },
+  {
+    id: 'premium-two', minutes: 10, tier: 'Premium membership · $100',
+    title: 'Join the Championbandwagon',
+    description: 'Discover the members area and share videos with the premium community or everyone on the free social page.',
+    image: { src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Mythlok-Citlalatonac-New_-aD6OT6O2J6vtTXP1YEIPOkv8MgeN2v.png', alt: 'Golden mythological figure beneath a starry sky' },
+    audio: '/ad-track-4.mp3', planned: false,
+  },
+] as const;
+
+type PromotionId = (typeof PROMOTIONS)[number]['id'] | 'spotlight';
+
 export function SocialMembershipAds() {
-  const [open, setOpen] = useState(false);
+  const [queue, setQueue] = useState<PromotionId[]>([]);
   const [imageIndex, setImageIndex] = useState(0);
+  const setAudio = useCallback((audio: HTMLAudioElement | null) => {
+    if (!audio) return;
+    audio.volume = 0.81;
+    void audio.play().catch(() => {});
+  }, []);
+  const activeId = queue[0];
+  const promotion = PROMOTIONS.find((item) => item.id === activeId);
+  const image = promotion?.image ?? AD_IMAGES[imageIndex];
 
   useEffect(() => {
-    if (open) return;
-    const timer = window.setTimeout(() => {
-      setImageIndex(0);
-      setOpen(true);
-    }, 2 * 60 * 1000);
-    return () => window.clearTimeout(timer);
-  }, [open]);
+    const schedules = [...PROMOTIONS.map(({ id, minutes }) => ({ id, minutes })), { id: 'spotlight' as const, minutes: 2 }];
+    const timers = schedules.map(({ id, minutes }) => window.setInterval(() => {
+      setQueue((current) => current.includes(id) ? current : [...current, id]);
+    }, minutes * 60 * 1000));
+    return () => timers.forEach((timer) => window.clearInterval(timer));
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
-    const timer = window.setInterval(() => {
-      setImageIndex((current) => (current + 1) % AD_IMAGES.length);
-    }, 5000);
+    if (activeId !== 'spotlight') return;
+    const timer = window.setInterval(() => setImageIndex((current) => (current + 1) % AD_IMAGES.length), 5000);
     return () => window.clearInterval(timer);
-  }, [open]);
+  }, [activeId]);
 
   useEffect(() => {
-    if (!open || !('speechSynthesis' in window)) return;
+    if (activeId !== 'spotlight' || !('speechSynthesis' in window)) return;
     const speech = new SpeechSynthesisUtterance(PROMO_MESSAGE);
     const djVoice = window.speechSynthesis.getVoices().find((voice) => voice.name.toLowerCase().includes('djhotty2fyre'));
     if (djVoice) speech.voice = djVoice;
@@ -69,42 +107,46 @@ export function SocialMembershipAds() {
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(speech);
     return () => window.speechSynthesis.cancel();
-  }, [open]);
+  }, [activeId]);
+
+  const closeAd = () => {
+    setImageIndex(0);
+    setQueue((current) => current.slice(1));
+  };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto border-amber-300/60 bg-emerald-950 p-0 text-white sm:max-w-xl">
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
-          <Image
-            key={AD_IMAGES[imageIndex].src}
-            src={AD_IMAGES[imageIndex].src}
-            alt={AD_IMAGES[imageIndex].alt}
-            fill
-            sizes="(max-width: 640px) 100vw, 576px"
-            unoptimized
-            className="object-contain"
-          />
+    <Dialog open={Boolean(activeId)} onOpenChange={(open) => { if (!open) closeAd(); }}>
+      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-y-auto border-amber-300/60 bg-emerald-950 p-0 text-white sm:max-w-xl">
+        <div className="relative aspect-[4/3] max-h-[35dvh] w-full shrink-0 overflow-hidden bg-black">
+          <Image key={image.src} src={image.src} alt={image.alt} fill sizes="(max-width: 640px) 100vw, 576px" unoptimized className="object-contain" />
           <div className="absolute inset-0 bg-gradient-to-t from-emerald-950 via-transparent to-black/10" aria-hidden="true" />
           <p className="absolute bottom-3 left-4 rounded-full border border-white/25 bg-black/60 px-3 py-1 text-xs font-semibold text-white">
-            Community spotlight · {imageIndex + 1} of {AD_IMAGES.length}
+            {promotion ? 'Community promotion' : `Community spotlight · ${imageIndex + 1} of ${AD_IMAGES.length}`}
           </p>
         </div>
         <div className="px-5 pb-5 pt-4 sm:px-7 sm:pb-7">
           <DialogHeader className="text-left">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">Championbandwagon membership</p>
-            <DialogTitle className="mt-2 text-2xl font-bold tracking-tight">More ways to share your highlights</DialogTitle>
-            <DialogDescription className="mt-2 text-sm leading-6 text-emerald-50/85">
-              Enjoy expanded video posting and member-only reels. All posts remain subject to community guidelines.
-            </DialogDescription>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">{promotion?.tier ?? 'Championbandwagon membership'}</p>
+            <DialogTitle className="mt-2 text-2xl font-bold tracking-tight">{promotion?.title ?? 'More ways to share your highlights'}</DialogTitle>
+            <DialogDescription className="mt-2 text-sm leading-6 text-emerald-50/85">{promotion?.description ?? 'Enjoy expanded video posting and member-only reels. All posts remain subject to community guidelines.'}</DialogDescription>
           </DialogHeader>
-          <p className="sr-only" aria-live="polite">Spotlight {imageIndex + 1} of {AD_IMAGES.length}: {AD_IMAGES[imageIndex].alt}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <a href="https://cash.app/$Coffeetownburough" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-bold text-emerald-950 transition hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950">Explore membership · $100</a>
-            <DialogClose asChild>
-              <Button variant="outline" className="min-h-11 rounded-full border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white">Close ad</Button>
-            </DialogClose>
-          </div>
-          <p className="mt-3 text-xs leading-5 text-emerald-100/70">This community spotlight appears every 2 minutes. Ads rotate every 5 seconds while open. Voice playback uses your device&apos;s available speech voice.</p>
+          {!promotion && <p className="sr-only" aria-live="polite">Spotlight {imageIndex + 1} of {AD_IMAGES.length}: {image.alt}</p>}
+          {promotion && (
+            <div className="mt-4">
+              <p className="mb-2 text-sm text-emerald-50">Promotion audio — press play if it does not start automatically.</p>
+              <audio key={promotion.id} ref={setAudio} controls preload="none" src={promotion.audio} className="w-full" aria-label="Promotion audio" />
+            </div>
+          )}
+          {promotion?.planned ? (
+            <p className="mt-4 text-sm leading-6 text-amber-100">Coming soon. Please wait until social-only access is available before sending $25 to Cash App $Coffeetownburough. When it is available, you can post that you sent it; the owner will need to verify payment and arrange access.</p>
+          ) : (
+            <div className="mt-5 flex flex-wrap gap-3">
+              <a href="https://cash.app/$Coffeetownburough" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-bold text-emerald-950 transition hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950">Cash App · $100</a>
+              <DialogClose asChild><Button variant="outline" className="min-h-11 rounded-full border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white">Close ad</Button></DialogClose>
+            </div>
+          )}
+          {promotion?.planned && <div className="mt-4"><DialogClose asChild><Button variant="outline" className="min-h-11 rounded-full border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white">Close ad</Button></DialogClose></div>}
+          {!promotion?.planned && <p className="mt-3 text-xs leading-5 text-emerald-100/70">After sending payment, contact the owner to arrange access. Cash App payments are not verified automatically.</p>}
         </div>
       </DialogContent>
     </Dialog>
