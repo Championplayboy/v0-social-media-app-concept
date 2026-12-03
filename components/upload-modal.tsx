@@ -48,8 +48,10 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
   const [uploadedBytes, setUploadedBytes] = useState(0);
   const [uploadStatus, setUploadStatus] = useState<UploadStatus | null>(null);
   const [isStatusDismissed, setIsStatusDismissed] = useState(false);
-  const maxUploadVideoBytes = publicSocial && ownerMode ? 2 * 1024 * 1024 * 1024 : 1_500 * 1024 * 1024;
-  const maxUploadVideoLabel = publicSocial && ownerMode ? '2 GB' : '1,500 MB';
+  const [sharePublicly, setSharePublicly] = useState(false);
+  const isPublicVideo = publicSocial || (sharePublicly && mediaFile?.type === 'video/mp4');
+  const maxUploadVideoBytes = isPublicVideo && ownerMode ? 2 * 1024 * 1024 * 1024 : 1_500 * 1024 * 1024;
+  const maxUploadVideoLabel = isPublicVideo && ownerMode ? '2 GB' : '1,500 MB';
   const maxUploadImageBytes = 4 * 1024 * 1024;
   const uploadBytesPerSecond = 1_000_000;
 
@@ -58,6 +60,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
     if (mediaInputRef.current) mediaInputRef.current.value = '';
     setCaption('');
     setDisplayName('');
+    setSharePublicly(false);
     setError(null);
     setUploadedBytes(0);
   };
@@ -119,7 +122,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
           totalSize: mediaFile.size,
           displayName: displayName.trim(),
           caption: caption.trim(),
-          publicSocial,
+          publicSocial: isPublicVideo,
         }),
       });
       const upload = await startResponse.json().catch(() => null);
@@ -178,6 +181,10 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
   };
 
   const handleClose = () => {
+    if (!isUploading) {
+      resetForm();
+      setUploadStatus(null);
+    }
     onOpenChange(false);
   };
 
@@ -190,12 +197,12 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
         <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-200 bg-white text-zinc-950 sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold">{publicSocial ? 'Post a video to social media' : 'Create a post'}</DialogTitle>
-            <DialogDescription className="text-sm text-zinc-600">{publicSocial ? `Your video will be visible to everyone on the free social page and in the membership feed. Maximum file size: ${maxUploadVideoLabel}.` : 'Share a photo or video with your community.'}</DialogDescription>
+            <DialogDescription className="text-sm text-zinc-600">{publicSocial ? `Your video will be visible to everyone on the free social page and in the membership feed. Maximum file size: ${maxUploadVideoLabel}.` : 'Photos are shared with members. Choose whether to share a video with members only or publicly on the social page as well.'}</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">{publicSocial ? `Choose an MP4 video up to ${maxUploadVideoLabel}. Long-video file size depends on its encoding and quality. Keep this page open until upload finishes.` : 'Choose a JPG, PNG, WebP photo or MP4 video, add a name and caption, then share it with the members. Video uploads can continue while you browse. Keep this page open until upload finishes.'}</p>
+              <p id="video-upload-help" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-sm leading-6 text-emerald-950">{publicSocial ? `Choose an MP4 video up to ${maxUploadVideoLabel}. Long-video file size depends on its encoding and quality. Keep this page open until upload finishes.` : 'Choose a JPG, PNG, WebP photo or MP4 video, add a name and caption, then choose your video audience. Keep this page open until the upload finishes.'}</p>
               <label htmlFor="media-file" className="text-sm font-medium">{publicSocial ? 'MP4 video' : 'Photo or video'}</label>
               <input
                 id="media-file"
@@ -206,11 +213,11 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
                 disabled={isUploading}
                 onChange={(event) => {
                   const file = event.currentTarget.files?.[0] ?? null;
-                  const maxSize = file?.type.startsWith('image/') ? maxUploadImageBytes : maxUploadVideoBytes;
+                  const maxSize = file?.type.startsWith('image/') ? maxUploadImageBytes : ownerMode ? 2 * 1024 * 1024 * 1024 : maxUploadVideoBytes;
                   if (file && file.size > maxSize) {
                     event.currentTarget.value = '';
                     setMediaFile(null);
-                    setError(file.type.startsWith('image/') ? 'Choose a photo that is 4 MB or smaller.' : `Choose an MP4 video that is ${maxUploadVideoLabel} or smaller.`);
+                    setError(file.type.startsWith('image/') ? 'Choose a photo that is 4 MB or smaller.' : `Choose an MP4 video that is ${ownerMode ? '2 GB' : maxUploadVideoLabel} or smaller.`);
                     return;
                   }
                   setMediaFile(file);
@@ -221,13 +228,20 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
               {mediaFile && <p className="text-xs text-zinc-600">Selected: {mediaFile.name} · {(mediaFile.size / (1024 * 1024)).toFixed(1)} MB of {mediaFile.type.startsWith('image/') ? '4 MB' : maxUploadVideoLabel}</p>}
             </div>
 
+            {!publicSocial && mediaFile?.type === 'video/mp4' && (
+              <label className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
+                <input type="checkbox" checked={sharePublicly} onChange={(event) => setSharePublicly(event.currentTarget.checked)} disabled={isUploading} className="mt-1 size-4 accent-emerald-700" />
+                <span><strong>Also share on the free social page</strong><br />Anyone can watch this video. Leave unchecked to share with members only.</span>
+              </label>
+            )}
+
             <div className="flex flex-col gap-3">
-              {publicSocial && ownerMode ? (
+              {isPublicVideo && ownerMode ? (
                 <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-950">Posting publicly as Championbandwagon.</p>
               ) : (
                 <div>
-                  <label htmlFor="post-name" className="mb-1.5 block text-sm font-medium">Display name <span className="font-normal text-zinc-500">{publicSocial ? '(required)' : '(optional)'}</span></label>
-                  <input id="post-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={40} minLength={publicSocial ? 2 : undefined} required={publicSocial} placeholder="Your name on this post" className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-zinc-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
+                  <label htmlFor="post-name" className="mb-1.5 block text-sm font-medium">Display name <span className="font-normal text-zinc-500">{isPublicVideo ? '(required)' : '(optional)'}</span></label>
+                  <input id="post-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={40} minLength={isPublicVideo ? 2 : undefined} required={isPublicVideo} placeholder="Your name on this post" className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-zinc-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
                 </div>
               )}
               <div>
@@ -241,7 +255,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
               <div role="status" aria-live="polite" className={`rounded-xl border px-3.5 py-3 text-sm ${uploadStatus === 'error' ? 'border-red-200 bg-red-50 text-red-800' : uploadStatus === 'complete' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-emerald-100 bg-emerald-50 text-emerald-900'}`}>
                 <div className="flex items-center gap-2">
                   {(uploadStatus === 'uploading' || uploadStatus === 'processing') && <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
-                  <span>{statusLabel}</span>
+                  <span>{uploadStatus === 'error' && error ? error : statusLabel}</span>
                 </div>
                 {(uploadStatus === 'uploading' || uploadStatus === 'processing') && (
                   <div className="mt-2 flex items-center gap-2">
@@ -255,7 +269,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
             <div className="flex gap-3 pt-1">
               <Button type="button" variant="outline" onClick={handleClose} className="flex-1 rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100 hover:text-zinc-950">{isUploading ? 'Hide upload' : 'Cancel'}</Button>
               <Button type="submit" disabled={!mediaFile || isUploading} className="flex-1 rounded-full bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50">
-                {isUploading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Uploading...</> : <><Upload className="mr-2 h-4 w-4" aria-hidden="true" />{publicSocial ? 'Share public video' : 'Upload & share'}</>}
+                {isUploading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Uploading...</> : <><Upload className="mr-2 h-4 w-4" aria-hidden="true" />{isPublicVideo ? 'Share public video' : 'Upload & share'}</>}
               </Button>
             </div>
           </form>
@@ -267,7 +281,7 @@ export function UploadModal({ open, onOpenChange, onPostSuccess, publicSocial = 
           <div className="flex items-start gap-3">
             {(uploadStatus === 'uploading' || uploadStatus === 'processing') && <LoaderCircle className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-emerald-700" aria-hidden="true" />}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">{statusLabel}</p>
+              <p className="text-sm font-semibold">{uploadStatus === 'error' && error ? error : statusLabel}</p>
               {(uploadStatus === 'uploading' || uploadStatus === 'processing') && (
                 <div className="mt-2 flex items-center gap-2">
                   <progress className="h-2 w-full accent-emerald-700" value={progress} max={100} aria-label="Post upload progress" />

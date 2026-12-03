@@ -177,6 +177,20 @@ function getMongoClientPromise() {
   return mongoGlobals.mongoClientPromise;
 }
 
+export async function getConnectedMongoClient() {
+  const client = await getMongoClientPromise();
+  try {
+    return await client.connect();
+  } catch (error) {
+    if (mongoGlobals.mongoClient === client) {
+      mongoGlobals.mongoClient = undefined;
+      mongoGlobals.mongoClientPromise = undefined;
+      mongoGlobals.mongoDatabasePromise = undefined;
+    }
+    throw error;
+  }
+}
+
 export async function getMongoDatabase() {
   if (!mongoGlobals.mongoDatabasePromise) {
     mongoGlobals.mongoDatabasePromise = getMongoClientPromise()

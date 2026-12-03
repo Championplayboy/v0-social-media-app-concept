@@ -1,10 +1,9 @@
 import { waitUntil } from '@vercel/functions';
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
-import { ObjectId } from 'mongodb';
-import { getMongoClient, MONGO_DATABASE_NAME } from '@/lib/mongo-store';
+import { MongoClient, ObjectId } from 'mongodb';
+import { getConnectedMongoClient, MONGO_DATABASE_NAME } from '@/lib/mongo-store';
 
-const mongoClient = getMongoClient();
 const emailHtmlEscapes: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -42,7 +41,8 @@ async function sendVerificationEmail(email: string, name: string, url: string) {
   if (!response.ok) throw new Error(`Resend rejected the verification email (${response.status}).`);
 }
 
-export const auth = betterAuth({
+function createAuth(mongoClient: MongoClient) {
+  return betterAuth({
   database: mongodbAdapter(mongoClient.db(MONGO_DATABASE_NAME), { client: mongoClient }),
   baseURL:
     process.env.BETTER_AUTH_URL ??
@@ -105,4 +105,16 @@ export const auth = betterAuth({
         }
       : {}),
   },
-});
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+let cachedAuth: { client: MongoClient; auth: Auth } | undefined;
+
+export async function getAuth(): Promise<Auth> {
+  const client = await getConnectedMongoClient();
+  if (!cachedAuth || cachedAuth.client !== client) {
+    cachedAuth = { client, auth: createAuth(client) };
+  }
+  return cachedAuth.auth;
+}

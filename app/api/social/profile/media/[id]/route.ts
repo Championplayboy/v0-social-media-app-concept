@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { getAuth } from '@/lib/auth';
 import { getMongoProfile, getMongoProfileMedia } from '@/lib/mongo-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+  const session = await getAuth().then((auth) => auth.api.getSession({ headers: request.headers })).catch(() => null);
   if (!session?.user) return NextResponse.json({ error: 'Sign in to view these photos.' }, { status: 401 });
   const { id } = await params;
   try {

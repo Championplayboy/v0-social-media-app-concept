@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createMongoPost, getMongoPostInteractionSummaries, listMongoPublicSocialPosts, reserveMonthlyUploadBytes } from '@/lib/mongo-store';
-import { auth } from '@/lib/auth';
+import { getAuth, type Auth } from '@/lib/auth';
 import { getCommunityAccess } from '@/lib/community-access';
 import { getOrCreateVisitorSession, VISITOR_SESSION_COOKIE, VISITOR_SESSION_MAX_AGE_SECONDS } from '@/lib/visitor-session';
 
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
     const allPosts = await listMongoPublicSocialPosts(limit + 1, offset);
     const pagePosts = allPosts.slice(0, limit);
     const visitor = getOrCreateVisitorSession(request.cookies.get(VISITOR_SESSION_COOKIE)?.value);
-    const memberSession = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+    const memberSession = await getAuth().then((auth) => auth.api.getSession({ headers: request.headers })).catch(() => null);
     const viewerId = memberSession?.user.emailVerified ? memberSession.user.id : visitor.visitorId;
     const summaries = await getMongoPostInteractionSummaries(pagePosts.map((post) => post.id), viewerId);
     const { isOwner, memberId } = getCommunityAccess(request.cookies);
@@ -73,9 +73,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!requestIsSameOrigin(request)) return NextResponse.json({ error: 'This post could not be verified.' }, { status: 403 });
-  let memberSession: Awaited<ReturnType<typeof auth.api.getSession>>;
+  let memberSession: Awaited<ReturnType<Auth['api']['getSession']>>;
   try {
-    memberSession = await auth.api.getSession({ headers: request.headers });
+    memberSession = await (await getAuth()).api.getSession({ headers: request.headers });
   } catch {
     return NextResponse.json({ error: 'The account service is temporarily unavailable.' }, { status: 503 });
   }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { auth } from '@/lib/auth';
+import { getAuth } from '@/lib/auth';
 import {
   addMongoProfilePhoto,
   deleteMongoProfileGalleryPhoto,
@@ -22,7 +22,7 @@ function hasValidSignature(contentType: string, bytes: Buffer) {
 }
 
 async function getSignedInUser(request: NextRequest) {
-  const session = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+  const session = await getAuth().then((auth) => auth.api.getSession({ headers: request.headers })).catch(() => null);
   return session?.user ?? null;
 }
 

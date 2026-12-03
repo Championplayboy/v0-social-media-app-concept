@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SocialProfile } from '@/components/social-profile';
-import { auth } from '@/lib/auth';
+import { getAuth } from '@/lib/auth';
 import { getMongoProfile, listMongoPublicSocialPostsByCreator } from '@/lib/mongo-store';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SocialProfilePage() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await (await getAuth()).api.getSession({ headers: await headers() });
   if (!session?.user) redirect('/social/account');
 
   const [posts, profile] = await Promise.all([

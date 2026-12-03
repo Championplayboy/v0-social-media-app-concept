@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { getAuth, type Auth } from '@/lib/auth';
 import { z } from 'zod';
 import {
   createMongoPostComment,
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const visitor = getOrCreateVisitorSession(request.cookies.get(VISITOR_SESSION_COOKIE)?.value);
   try {
     if (!await getPublicSocialPost(id)) return jsonWithVisitorCookie({ error: 'This post could not be found.' }, visitor.cookieValue, 404);
-    const memberSession = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+    const memberSession = await getAuth().then((auth) => auth.api.getSession({ headers: request.headers })).catch(() => null);
     const viewerId = memberSession?.user.emailVerified ? memberSession.user.id : visitor.visitorId;
     const [summaries, comments] = await Promise.all([
       getMongoPostInteractionSummaries([id], viewerId),
@@ -71,9 +71,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: 'This request could not be verified.' }, { status: 403 });
   const { id } = await context.params;
   if (!postIdSchema.safeParse(id).success) return NextResponse.json({ error: 'This post could not be found.' }, { status: 404 });
-  let memberSession: Awaited<ReturnType<typeof auth.api.getSession>>;
+  let memberSession: Awaited<ReturnType<Auth['api']['getSession']>>;
   try {
-    memberSession = await auth.api.getSession({ headers: request.headers });
+    memberSession = await (await getAuth()).api.getSession({ headers: request.headers });
   } catch {
     return NextResponse.json({ error: 'The account service is temporarily unavailable.' }, { status: 503 });
   }

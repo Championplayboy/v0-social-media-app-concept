@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { WelcomeFlow } from '@/components/welcome-flow';
 import Link from 'next/link';
-import { mutate } from 'swr';
+import useSWR, { mutate } from 'swr';
 import { Clapperboard, Music2, Plus } from 'lucide-react';
 import { ReelFeed } from '@/components/reel-feed';
 import { UploadModal } from '@/components/upload-modal';
@@ -17,6 +17,11 @@ export default function Page() {
   const [activeView, setActiveView] = useState<'feed' | 'reels'>('feed');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
+  const { data: ownerSession } = useSWR<{ isOwner: boolean }>('/api/owner/session', async (url: string) => {
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Could not check owner access.');
+    return response.json();
+  });
   const addReelRef = useRef<((url: string, type: 'image' | 'video') => void) | null>(null);
 
   const registerAddReel = useCallback((fn: (url: string, type: 'image' | 'video') => void) => {
@@ -27,6 +32,7 @@ export default function Page() {
     if (post.contentType !== 'text') addReelRef.current?.(post.storageUrl, post.contentType);
     setActiveView('feed');
     void mutate(getCommunityFeedCacheKey('/api/posts'));
+    void mutate(getCommunityFeedCacheKey('/api/social/posts'));
   }, []);
 
   return (
@@ -64,7 +70,7 @@ export default function Page() {
         </div>
       </header>
 
-      <UploadModal open={uploadOpen} onOpenChange={setUploadOpen} onPostSuccess={handlePostSuccess} />
+      <UploadModal open={uploadOpen} onOpenChange={setUploadOpen} onPostSuccess={handlePostSuccess} ownerMode={Boolean(ownerSession?.isOwner)} />
       <MusicPlayer isVisible={musicOpen && activeView === 'reels'} onClose={() => setMusicOpen(false)} />
     </div>
   );
