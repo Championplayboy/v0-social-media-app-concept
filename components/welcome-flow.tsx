@@ -65,7 +65,7 @@ const INTRO_IMAGES = [
 ];
 
 const AUDIO_URL = '/intro-boosted.mp3';
-const INTRO_ANNOUNCEMENT = 'Hi, this is DJ Hotty Two Fyre. Connect with others on our free social media. There is no fee to post your thoughts or share images. To upload videos to social media, send twenty-five dollars through Cash App to cash tag Coffee town burough. For adults over twenty-one, our premium video streaming membership is a one-time payment of one hundred dollars to the same Cash App cash tag, Coffee town burough. Premium lets you upload videos and pictures on both social media and streaming. After sending payment, contact the site owner to arrange access.';
+const INTRO_ANNOUNCEMENT = 'Hi, this is DJ Hotty Two Fyre. Connect with others on our free social media. There is no fee to post your thoughts or share images. To upload videos to social media, send twenty-five dollars through Cash App to cash tag dollar sign Coffeetownburough. For adults over twenty-one, our premium video streaming membership is a one-time payment of one hundred dollars to the same Cash App cash tag, dollar sign Coffeetownburough. Premium lets you upload videos and pictures on both social media and streaming. After sending payment, contact the site owner to arrange access.';
 const BILL_IMAGE_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20251025_043548-eKTLbmBfO3tDeHsA9prNy77APXVQJS.jpg';
 
 async function fetchOwnerSession(url: string): Promise<{ isOwner: boolean }> {
@@ -85,7 +85,7 @@ function PaymentInstructions() {
     if (!('speechSynthesis' in window)) return;
 
     const message = new SpeechSynthesisUtterance(
-      'Green Friday Jeraniushow ofda. Championbandwagon full platform access is a one-time one hundred dollar payment. Send payment with Cash App to Coffeetownburough. Cash App does not provide a verified payment confirmation, so access is not unlocked automatically. Contact the site owner to arrange access.',
+      'Green Friday Jeraniushow ofda. Championbandwagon full platform access is a one-time one hundred dollar payment. Send payment with Cash App to dollar sign Coffeetownburough. Cash App does not provide a verified payment confirmation, so access is not unlocked automatically. Contact the site owner to arrange access.',
     );
     message.volume = 1;
     const voices = window.speechSynthesis.getVoices();
