@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
+import { IntroOverlays } from '@/components/intro-overlays';
 
 const INTRO_IMAGES = [
   'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20260915_021456-xyBxl2bOUYnvvgzCzbb1d7bcbCjCd0.jpg',
@@ -207,6 +208,7 @@ export function WelcomeFlow() {
     <main className="fixed inset-0 z-[60] h-[100dvh] w-full overflow-hidden bg-black" aria-label="Championbandwagon title sequence">
       <Image src={INTRO_IMAGES[imageIndex]} alt="Championbandwagon community photo" fill priority unoptimized sizes="100vw" className="object-contain" />
       <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/55" aria-hidden="true" />
+      <IntroOverlays />
       <div id="welcome-title" className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center transition-opacity duration-1000">
         <h1 className="max-w-4xl text-3xl font-black leading-tight tracking-tight text-white drop-shadow-[0_3px_20px_rgba(0,0,0,0.9)] sm:text-5xl md:text-7xl">Welcome to Championbandwagon social media</h1>
       </div>
