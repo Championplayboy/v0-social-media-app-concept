@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 @keyframes intro-popup-move {
-  0% { transform: translateX(-6%) scale(0.9); }
-  50% { transform: translateX(6%) scale(1); }
-  100% { transform: translateX(-6%) scale(0.95); }
+  0% { transform: scale(1.15) translateX(-4%); }
+  50% { transform: scale(1.15) translateX(4%); }
+  100% { transform: scale(1.15) translateX(-4%); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
