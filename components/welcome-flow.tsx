@@ -64,7 +64,8 @@ const INTRO_IMAGES = [
   'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/GQu2vNGbkAA_1um-NVKqL8ghF4Kg9mPaLYwwyqd2UpIAK5.jpg',
 ];
 
-const AUDIO_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/the_floaters_-_float_on_-_j-vtg0Dnxx3zeUNkxi7uGWO2VT8lEEba.mp3';
+const AUDIO_URL = '/intro-boosted.mp3';
+const INTRO_ANNOUNCEMENT = 'Hi, this is DJ Hotty Two Fyre. Connect with others on our free social media. There is no fee to post your thoughts or share images. To upload videos to social media, send twenty-five dollars through Cash App to cash tag Coffee town burough. For adults over twenty-one, our premium video streaming membership is a one-time payment of one hundred dollars to the same Cash App cash tag, Coffee town burough. Premium lets you upload videos and pictures on both social media and streaming. After sending payment, contact the site owner to arrange access.';
 const BILL_IMAGE_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_20251025_043548-eKTLbmBfO3tDeHsA9prNy77APXVQJS.jpg';
 
 async function fetchOwnerSession(url: string): Promise<{ isOwner: boolean }> {
@@ -129,7 +130,34 @@ export function WelcomeFlow() {
   });
   const [stage, setStage] = useState<'intro' | 'payment'>('intro');
   const [imageIndex, setImageIndex] = useState(0);
+  const [titleFaded, setTitleFaded] = useState(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const introUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const canShowIntro = !isCheckingOwnerSession && !isCheckingMembershipSession && !ownerSession?.isOwner && !membershipSession?.isMember;
+
+  const playAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    void audio.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true));
+  }, []);
+
+  const speakIntro = useCallback(() => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const message = new SpeechSynthesisUtterance(INTRO_ANNOUNCEMENT);
+    const voices = window.speechSynthesis.getVoices();
+    message.voice = voices.find((voice) => voice.name.toLowerCase().includes('djhotty2fyre')) ?? voices.find((voice) => voice.lang.toLowerCase().startsWith('en')) ?? null;
+    message.volume = 1;
+    message.onstart = () => {
+      if (audioRef.current) audioRef.current.volume = 0.15;
+    };
+    message.onend = message.onerror = () => {
+      if (audioRef.current) audioRef.current.volume = 1;
+    };
+    introUtteranceRef.current = message;
+    window.speechSynthesis.speak(message);
+  }, []);
 
   const finishIntro = useCallback(() => {
     setStage('payment');
@@ -137,23 +165,33 @@ export function WelcomeFlow() {
   }, []);
 
   useEffect(() => {
-    if (stage !== 'intro') return;
+    if (stage !== 'intro' || !canShowIntro) return;
     const audio = audioRef.current;
     if (audio) {
       audio.volume = 1;
-      void audio.play().catch(() => undefined);
+      playAudio();
     }
     const titleTimeout = window.setTimeout(() => {
       document.getElementById('welcome-title')?.classList.add('opacity-0');
     }, 5000);
+    const announcementTimeout = window.setTimeout(() => {
+      setTitleFaded(true);
+      speakIntro();
+    }, 6000);
     const slideInterval = window.setInterval(() => {
       setImageIndex((current) => (current + 1) % INTRO_IMAGES.length);
     }, 5000);
     return () => {
       window.clearTimeout(titleTimeout);
+      window.clearTimeout(announcementTimeout);
       window.clearInterval(slideInterval);
+      audio?.pause();
+      if ('speechSynthesis' in window && introUtteranceRef.current) {
+        window.speechSynthesis.cancel();
+        introUtteranceRef.current = null;
+      }
     };
-  }, [finishIntro, stage]);
+  }, [canShowIntro, playAudio, speakIntro, stage]);
 
   if (isCheckingOwnerSession || isCheckingMembershipSession) {
     return <div className="fixed inset-0 z-[60] bg-black" aria-hidden="true" />;
@@ -177,6 +215,18 @@ export function WelcomeFlow() {
         <Link href="/owner/login" className="rounded-full border border-white/40 bg-black/55 px-3 py-1.5 text-[11px] font-medium text-white/90 backdrop-blur-sm transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Owner PIN login</Link>
       </div>
       <Link href="/social" className="absolute right-3 top-3 z-10 rounded-full border border-white/50 bg-black/50 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-5 sm:top-5">Social Media page</Link>
+      {(titleFaded || audioBlocked) && (
+        <section className="absolute inset-x-3 bottom-3 z-10 mx-auto max-w-2xl rounded-xl bg-black/85 p-4 text-white shadow-lg sm:bottom-5 sm:p-5" aria-label="Intro announcement">
+          {titleFaded && (
+            <p className="text-sm leading-6">
+              Connect on our free social media: post thoughts and share images at no cost. Social media video uploads are $25 via Cash App <strong>$Coffeetownburough</strong>. For adults over 21, premium streaming is a one-time $100 payment to the same Cash App and allows video and picture uploads on both social media and streaming. Contact the site owner after payment to arrange access.
+            </p>
+          )}
+          <button type="button" onClick={() => { playAudio(); if (titleFaded) speakIntro(); }} className="mt-3 min-h-11 rounded-lg border border-white/70 px-4 py-2 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            {audioBlocked ? 'Play intro audio' : 'Replay announcement'}
+          </button>
+        </section>
+      )}
       <audio ref={audioRef} src={AUDIO_URL} preload="auto" onEnded={finishIntro} />
     </main>
   );
