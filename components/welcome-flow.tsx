@@ -151,7 +151,7 @@ export function WelcomeFlow() {
     message.voice = voices.find((voice) => voice.name.toLowerCase().includes('djhotty2fyre')) ?? voices.find((voice) => voice.lang.toLowerCase().startsWith('en')) ?? null;
     message.volume = 1;
     message.onstart = () => {
-      if (audioRef.current) audioRef.current.volume = 0.12;
+      if (audioRef.current) audioRef.current.volume = 0.15;
     };
     message.onend = message.onerror = () => {
       if (audioRef.current) audioRef.current.volume = 1;
